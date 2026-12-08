@@ -1,0 +1,12 @@
+.unit-bilingual{align-items:center;gap:16px;min-height:100px}.unit-term,.unit-definition,.unit-bilingual .proken-static{display:flex;flex-direction:column;gap:8px}.unit-term>span{font-size:19px}.unit-bilingual .unit-term small,.unit-bilingual .proken-static small{display:block;min-height:18px;font:12px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:.5px;color:#d9e4ff}.unit-definition{text-align:right;align-items:flex-end}.unit-bilingual .unit-definition>span{font-size:clamp(21px,2.2vw,29px);font-weight:450;white-space:nowrap}.unit-bilingual .unit-definition small{font:10px/1.5 ui-monospace,monospace;letter-spacing:.2px;color:#d9e4ff;font-weight:400}.unit-bilingual .proken-static b{font-size:clamp(25px,2.8vw,34px)}@media(max-width:380px){.unit-bilingual{gap:8px}.unit-bilingual .unit-definition>span{font-size:20px}.unit-bilingual .unit-definition small{font-size:9px}}
+/* Shared charcoal and mint palette for the information-to-work panel. */
+.feature-graphic{background:radial-gradient(ellipse at 100% 0%,#a7f5d408,transparent 60%),var(--surface);color:var(--ink)}
+.feature-graphic>.mono{color:var(--muted)}
+.feature-graphic .unit-row{border-bottom-color:var(--line)}
+.feature-graphic .unit-row strong{color:var(--ink)}
+.feature-graphic .unit-term small,.feature-graphic .unit-definition small,.feature-graphic .proken-static small,.feature-graphic .unit-caption{color:var(--muted)}
+.feature-graphic .proken-fusion{background:linear-gradient(90deg,#a7f5d40d,transparent);border-bottom-color:#a7f5d440}
+.feature-graphic .proken-static b,.feature-graphic .proken-meaning,.feature-graphic .fusion-pro,.feature-graphic .fusion-ken{color:var(--accent);text-shadow:none}
+.feature-graphic .fusion-piece{color:var(--ink)}
+.feature-graphic .fusion-pro,.feature-graphic .fusion-ken{color:var(--accent)}
+.feature-graphic .fusion-plus{color:var(--muted)}

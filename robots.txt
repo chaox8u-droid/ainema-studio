@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ainema.studio/sitemap.xml

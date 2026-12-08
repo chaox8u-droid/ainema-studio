@@ -1,0 +1,69 @@
+/* Shared keyboard and high-contrast affordances; does not alter article access rules. */
+:where(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline:2px solid var(--accent,#a7f5d4);
+  outline-offset:4px;
+}
+:where(main,article)[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+:where(input,textarea,select){scroll-margin-block:6rem}
+:where(a.skip,a.skip-link):focus{position:fixed;top:12px;left:12px;z-index:10000}
+@media(forced-colors:active){
+  :where(a[href],button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid Highlight}
+  button,input,select,textarea{border-color:ButtonText}
+  :where(.reading-progress,.return-orb){forced-color-adjust:auto}
+  :where(.prose,.reader,.essay-body) a{text-decoration:underline}
+}
+@media print{
+  :where(.article-deck,.article-meta,.article-endnote,.concept figcaption,.fig-label,.concept-cell span){color:#333!important}
+  :where(.concept,.concept-cell){border-color:#777!important}
+  :where(.skip,.skip-link){display:none!important}
+}
+
+/* Featured series on the homepages. */
+#physical-ai-series {
+  background: linear-gradient(115deg, #090e17, #142838);
+  color: #eef1f1;
+  border-block: 1px solid #293344;
+  padding-block: clamp(1.75rem, 4.5vw, 3.75rem);
+}
+.physical-ai-feature {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 2.5rem;
+}
+.physical-ai-feature-copy {
+  flex: 1 1 36rem;
+  min-width: 0;
+}
+.physical-ai-feature-label {
+  color: #a7f5d4;
+  font: 700 0.8125rem/1.4 ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+#physical-ai-series-title {
+  margin: 0.55rem 0 0.65rem;
+  font-size: clamp(1.75rem, 4vw, 3.5rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.physical-ai-feature p {
+  color: #bcc9d6;
+  margin: 0;
+  font-size: clamp(0.9375rem, 1.5vw, 1.125rem);
+  line-height: 1.6;
+}
+.physical-ai-feature-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 48px;
+  padding: 0.65rem 1.125rem;
+  background: #a7f5d4;
+  color: #090e17;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.physical-ai-feature-link:hover {
+  background: #d4fbea;
+}

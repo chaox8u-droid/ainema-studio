@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script src="/assets/language-routes.js"></script><script src="/assets/language-entry.js"></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charl — 音乐与故事</title>
+<meta name="description" content="Charl 的音乐空间。站内试听主打歌《Nobody’s Happy No》，浏览全部作品与歌词。">
+<meta name="theme-color" content="#171d1a">
+<style>
+:root{color-scheme:dark;--bg:#171d1a;--paper:#f1eee3;--muted:#adb5aa;--gold:#dac18b}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.7 system-ui,-apple-system,sans-serif}a{color:inherit;text-underline-offset:5px}a:focus-visible{outline:2px solid var(--gold);outline-offset:6px}header,main,footer{max-width:1160px;margin:auto;padding-left:6%;padding-right:6%}header{display:flex;align-items:center;justify-content:space-between;padding-top:30px;padding-bottom:26px;border-bottom:1px solid #ffffff24}.wordmark{font:26px Georgia,serif;text-decoration:none}nav{display:flex;gap:28px;font-size:13px}nav a{text-decoration:none;color:var(--muted)}.hero{padding:80px 0 66px}.eyebrow{text-transform:uppercase;letter-spacing:.23em;font-size:11px;color:var(--gold);margin:0 0 22px}h1{font:clamp(78px,14vw,154px)/.95 Georgia,serif;font-weight:400;letter-spacing:-.06em;margin:0 0 30px}h1 span{color:var(--gold)}.intro{max-width:580px;color:var(--muted);font-size:19px;margin:0}.release{display:grid;grid-template-columns:1fr 1fr;gap:65px;align-items:center;padding:0 0 82px}.art{width:100%;height:auto;display:block;box-shadow:0 24px 65px #0005}.release h2{font:clamp(32px,4vw,48px)/1.15 Georgia,serif;font-weight:400;margin:0 0 24px;letter-spacing:-.025em}.description{color:var(--muted);margin-bottom:28px}.button{display:inline-flex;padding:13px 24px;background:var(--gold);color:#171d1a;border:1px solid var(--gold);text-decoration:none;border-radius:3px;font-weight:600;font-size:14px}.secondary{display:block;width:fit-content;margin-top:20px;color:var(--muted);font-size:13px}.about{border-top:1px solid #ffffff24;padding:46px 0;display:grid;grid-template-columns:1fr 2fr;gap:48px}.about h2{font:30px Georgia,serif;margin:0}.about p{margin:0;color:var(--muted);max-width:610px}.contact{border-top:1px solid #ffffff24;padding:42px 0 70px}.contact h2{font:36px Georgia,serif;margin:0 0 18px}.email{font-size:clamp(19px,3vw,28px);color:var(--gold)}.contact p{color:var(--muted);font-size:14px}footer{border-top:1px solid #ffffff24;display:flex;justify-content:space-between;gap:20px;padding-top:22px;padding-bottom:28px;color:var(--muted);font-size:12px}@media(max-width:700px){header,main,footer{padding-left:7%;padding-right:7%}.hero{padding:58px 0 44px}.release{grid-template-columns:1fr;gap:32px;padding-bottom:50px}.about{grid-template-columns:1fr;gap:20px}nav{gap:18px}.intro{font-size:17px}footer{flex-direction:column;gap:8px}.contact{padding-bottom:48px}}
+
+:root{--bg:#181b1b;--paper:#f5f4ee;--muted:#bbc2b7;--gold:#e6f079}h1{font-family:system-ui,sans-serif;font-weight:700}.wordmark{font-family:system-ui,sans-serif;font-size:20px}.button{border-radius:0}.lyric-note{border-top:1px solid #ffffff24;padding:45px 0}.lyric-note blockquote{margin:0 0 18px;font-size:clamp(27px,4vw,45px);line-height:1.5;letter-spacing:-1px;color:var(--gold)}.lyric-note cite{font-style:normal;font-size:11px;color:var(--muted)}.lyric-note details{margin-top:25px;color:var(--muted)}.lyric-note summary{cursor:pointer;font-size:12px}.lyric-note pre{white-space:pre-wrap;font:14px/2 system-ui;max-width:700px}.lyric-links{display:flex;gap:25px;font-size:12px;margin-top:25px}
+.lyric-note{display:grid;grid-template-columns:220px 1fr;gap:35px;align-items:start}.lyric-cover{width:100%;height:auto}.lyric-note blockquote{font-size:clamp(24px,3vw,36px)}@media(max-width:700px){.lyric-note{grid-template-columns:1fr}.lyric-cover{max-width:250px}}.nav-logo{display:block;width:78px;height:42px;object-fit:contain;flex:0 0 auto}header .brand,header .wordmark{display:inline-flex;align-items:center;gap:9px}header .brand{white-space:nowrap}.portrait:after{content:none;display:none}@media(max-width:620px){.nav-logo{width:60px;height:34px}header .brand,header .wordmark{gap:6px;font-size:15px}.brand>span[style]{display:none}nav{gap:9px;font-size:9px}}
+header{background:#f7fbfd!important;color:#173d80!important}header .nav{border-bottom:1px solid #d5e3ed}header .nav-logo{width:78px;height:52px;object-fit:contain}header .brand,header .wordmark{gap:10px;color:#153d80;font-size:22px;font-weight:650;letter-spacing:-.6px;text-decoration:none}header .brand-ai{display:inline-block;position:relative;text-decoration:none!important;color:inherit!important}header .brand-ai:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;background:currentColor}header .brand-label{display:inline;white-space:nowrap}header nav a{color:#173d80}header nav a:hover{color:#008edc}header:has(>.wordmark){max-width:none;padding:18px 6vw;border-bottom:1px solid #d5e3ed} @media(max-width:620px){header .nav-logo{width:60px;height:40px}header .brand,header .wordmark{font-size:19px;gap:7px}header .brand-label span[style]{display:none}header nav{gap:9px;font-size:9px}.nav{height:78px}header .brand-ai:after{bottom:-3px;height:2px}}
+header .brand-qualifier{font-size:13px;font-weight:400;letter-spacing:0}@media(max-width:620px){header .brand-qualifier{display:none}}header .nav-logo{width:64px;height:43px}header .brand,header .wordmark{gap:12px;font-size:23px;font-weight:650;letter-spacing:-.65px;line-height:1.2}header .brand-label{display:inline-flex;align-items:baseline;gap:0}header .brand-qualifier{font-size:16px;font-weight:400;letter-spacing:-.2px;margin-left:6px;color:#45618b}header .brand-ai:after{bottom:-4px;height:2px}@media(max-width:620px){header .nav-logo{width:51px;height:34px}header .brand,header .wordmark{gap:9px;font-size:18px;letter-spacing:-.5px}header .brand-qualifier{display:none}header .brand-ai:after{bottom:-3px}}
+/* Reading scale: preserve display hierarchy while making text comfortable. */
+header nav{font-size:14px}.micro,.eyebrow,.section-label{font-size:12px;line-height:1.7}.hero-description{font-size:17px;line-height:1.9;max-width:440px}.hero-actions,.hero-actions .text-link{font-size:14px}.button{font-size:14px}.hero-bottom{font-size:11px;line-height:1.8}.portrait figcaption{font-size:11px}.portrait figcaption span{font-size:10px}.bio p{font-size:17px;line-height:2}.bio .source-note{font-size:13px}.topic small{font-size:12px}.topic h3{font-size:20px}.topic p{font-size:15px;line-height:1.9}.writing-title p{font-size:16px;line-height:1.9;max-width:360px}.filters button{font-size:14px;padding:9px 15px}.tag{font-size:11px;line-height:1.8}.article h3{font-size:23px;line-height:1.5}.article p{font-size:15px;line-height:1.9}.cover-meta{font-size:10px}.all-posts{font-size:15px}.channel-quote cite,.margin-notes cite{font-size:13px;line-height:1.9}.music p{font-size:17px;line-height:1.9;max-width:420px}.music-platforms .text-link{font-size:14px}.closing p{font-size:16px;line-height:1.9}footer{font-size:11px;line-height:1.9}
+/* Archive and full-text reading pages. */
+.intro>p{font-size:16px;line-height:1.9}.tools input,.tools select{font-size:15px}.count{font-size:13px}.entry h2{font-size:24px}.entry p{font-size:15px;line-height:1.9}.reader{font-size:18px;line-height:2.05}.reader h2{font-size:26px}.source{font-size:13px;line-height:1.9}.prev-next{font-size:15px}.quote-notes cite{font-size:13px}table{font-size:14px}.load{font-size:15px}
+/* Music subpage. */
+.intro{font-size:21px}.description,.about p,.contact p{font-size:17px;line-height:1.9}.secondary{font-size:15px}.lyric-note cite,.lyric-note summary{font-size:14px}.lyric-note pre{font-size:17px;line-height:2}
+@media(max-width:620px){
+header nav{font-size:12px;gap:12px}header nav a[href="#writing"],header nav a[href="#music"]{display:none}.micro,.eyebrow,.section-label{font-size:11px;letter-spacing:.7px}.hero-description{font-size:15px;line-height:1.95}.hero-actions,.hero-actions .text-link{font-size:14px}.button{font-size:14px;padding:15px 20px}.hero-topline{font-size:9px;letter-spacing:.5px}.hero-bottom{font-size:10px;gap:15px}.portrait figcaption,.portrait figcaption span{font-size:9px}.bio p{font-size:16px;line-height:2}.bio .source-note{font-size:12px}.topic h3{font-size:19px}.topic p{font-size:15px}.writing-title p{font-size:15px}.filters button{font-size:12px;padding:8px 11px}.writing-tools .micro{font-size:10px}.tag{font-size:10px}.article h3{font-size:23px}.article p{font-size:15px}.music p{font-size:16px;line-height:1.95}.channel-quote cite,.margin-notes cite{font-size:12px}.closing p{font-size:15px}footer{font-size:10px}.intro>p{font-size:15px}.tools input,.tools select{font-size:14px}.entry h2{font-size:22px}.entry p{font-size:15px}.reader{font-size:17px;line-height:2}.reader h2{font-size:24px}.source{font-size:12px}.quote-notes cite{font-size:12px}.prev-next{font-size:14px}.description,.about p,.contact p{font-size:16px}.lyric-note cite,.lyric-note summary{font-size:13px}.lyric-note pre{font-size:16px}.intro{font-size:19px}header:has(>.wordmark) nav{font-size:11px;gap:10px}
+}
+.song-listen{display:flex;align-items:center;justify-content:space-between;width:fit-content;gap:35px;border:1px solid #737f93;padding:12px 18px;margin:18px 0 22px;font-size:14px;color:inherit;transition:background .2s,color .2s}.song-listen:hover{background:#e6f079;color:#151717}.song-cover-link{display:block}.song-cover-link .lyric-cover{width:100%;display:block}.song-cover-link:focus-visible{outline:2px solid #e6f079;outline-offset:5px}
+/* Balance the original KAI mark with a larger wordmark. */
+header .brand,header .wordmark{font-size:30px;line-height:1.05;font-weight:650;letter-spacing:-.9px;gap:14px;align-items:center}header .brand-label{align-items:baseline;line-height:1.05}header .brand-qualifier{font-size:22px;font-weight:400;letter-spacing:-.45px;margin-left:8px;color:#45618b}header .brand-ai:after{height:2px;bottom:-5px}header .nav-logo{width:64px;height:43px;object-fit:contain}@media(max-width:900px) and (min-width:621px){header .brand,header .wordmark{font-size:27px;gap:11px}header .brand-qualifier{font-size:20px;margin-left:6px}header nav{gap:18px}}@media(max-width:620px){header .brand,header .wordmark{font-size:22px;gap:10px;letter-spacing:-.6px}header .nav-logo{width:51px;height:34px}header .brand-qualifier{display:none}header .brand-ai:after{bottom:-4px}}@media(max-width:360px){header .brand,header .wordmark{font-size:20px;gap:8px}header .nav-logo{width:45px;height:30px}header nav{gap:9px;font-size:11px}}
+header .brand-ai:after{bottom:-2px;height:2px}@media(max-width:620px){header .brand-ai:after{bottom:-2px}}
+.music-preview h2{margin:0 0 10px;color:var(--gold);font-size:clamp(24px,3vw,36px);line-height:1.25}.music-preview audio{display:block;width:100%;max-width:420px;margin-top:18px}
+
+.music-masthead{padding:28px 0 24px}
+.music-masthead h1{font-size:clamp(38px,6vw,76px);margin:0}
+.featured-track{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,65px);padding-bottom:52px}
+.featured-track .art{grid-column:1;grid-row:1;max-width:460px}
+.featured-track-copy{grid-column:2;grid-row:1;min-width:0}
+.featured-track h2{font-size:clamp(36px,5vw,64px)}
+.featured-track details{margin-top:18px;color:var(--muted)}
+.featured-track summary{cursor:pointer;font-size:14px}
+.featured-track pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:2}
+.catalog-link{display:inline-block;margin-top:20px;color:var(--muted)}
+.music-catalog h2{font-size:clamp(26px,4vw,42px);margin:0 0 20px}
+.music-catalog h3{font-size:18px;color:var(--paper);margin:25px 0 16px}
+.music-catalog .catalog-track h4{font-size:clamp(24px,3vw,36px);line-height:1.25;color:var(--gold);margin:0 0 10px}
+@media(max-width:700px){.music-masthead{padding:22px 0 20px}.featured-track{grid-template-columns:minmax(0,1fr);gap:24px}.featured-track-copy{grid-column:1;grid-row:1}.featured-track .art{grid-row:2;max-width:360px}}
+</style>
+<link rel="stylesheet" href="/assets/reading-polish.css"><link rel="stylesheet" href="/assets/quality-enhancements.css"><link rel="canonical" href="https://ainema.studio/zh/music/"><link rel="alternate" hreflang="en" href="https://ainema.studio/en/music/"><link rel="alternate" hreflang="zh-CN" href="https://ainema.studio/zh/music/"><link rel="alternate" hreflang="x-default" href="https://ainema.studio/zh/music/"><meta property="og:url" content="https://ainema.studio/zh/music/"><meta property="og:locale" content="zh_CN"><link rel="stylesheet" href="/assets/languages.css"></head>
+<body data-reading-polish="music">
+<header><a class="wordmark" href="/zh/"><img class="nav-logo" src="/assets/kai-pdf-original.png" alt="" aria-hidden="true" width="1536" height="1024" decoding="async"><span class="brand-label"><span class="brand-ai">ai</span>nema</span></a><nav aria-label="主导航"><a href="/zh/">主页</a><a href="#music">音乐</a><a href="#about">关于</a><a href="#contact">联系</a></nav></header>
+<main>
+<section class="hero music-masthead" id="music"><p class="eyebrow">音乐与故事</p><h1>Charl<span>.</span></h1></section>
+<section class="release music-preview featured-track" id="nobodys-happy-no" aria-labelledby="nobodys-happy-no-title">
+  <div class="featured-track-copy">
+    <p class="eyebrow">主打歌曲 / 站内试听</p>
+    <h2 id="nobodys-happy-no-title">Nobody’s Happy No</h2>
+    <p class="description">天空始终沉默，人还在徒手扒开碎石。混凝土的裂缝里，一朵野花顶了出来。</p>
+    <audio controls preload="none" aria-label="试听 Charl 的《Nobody’s Happy No》">
+      <source src="/music/nobodys-happy-no.mp3" type="audio/mpeg">
+      <a href="/music/nobodys-happy-no.mp3">打开音频</a>
+    </audio>
+    <details><summary>展开歌词</summary><pre lang="en">God sat up in heaven countin' every fallin' star
+Said "I made a million wonders, still don't know just who they are"
+The king got gold on his fingers and a crown that never fits
+The thief got a pocket full of someone else's somethin'
+And it still ain't worth a bit
+
+And we all keep on smilin' for the camera, for the crowd
+Yeah, we all keep on dancin' 'til the silence gets too loud
+
+'Cause nobody's happy, nobody, no
+Not the man in the mansion, not the boy on the road
+Nobody's happy, go on, say it out loud
+We ain't fuckin' happy, but we're still here somehow
+Diggin' through the rubble with our bare hands
+Lookin' for a reason, lookin' for a plan
+Nobody's happy, but we're reachin' for the light
+That grows in the cracks of the night
+
+The millionaire lies wide awake on silk he'll never feel
+The drifter on the freeway counts the cars, counts the wheels
+Little raccoon in the alley, kangaroo out in the heat
+Every heart in every body got the same old ache to beat
+
+And we all keep on prayin' to a sky that won't reply
+Yeah, we all keep on tryin', and don't ask me why
+
+'Cause nobody's happy, nobody, no
+Not the man in the mansion, not the boy on the road
+Nobody's happy, go on, say it out loud
+We ain't fuckin' happy, but we're still here somehow
+Diggin' through the rubble with our bare hands
+Lookin' for a reason, lookin' for a plan
+Nobody's happy, but we're reachin' for the light
+That grows in the cracks of the night
+
+Maybe joy was never promised
+Maybe pain is just the soil
+Maybe meaning is a wildflower
+Breakin' through the concrete floor
+And every scar's a little window
+Lettin' somethin' through the door
+Lettin' somethin' through the door
+
+We ain't happy (We ain't happy)
+But we're holdin' on (Holdin' on)
+We ain't happy (We ain't happy)
+But we sing this song (Sing this song)
+
+Nobody's happy, nobody, no
+Not the god or the beggar, not the king on his throne
+Nobody's happy, but listen now
+In the cracks of our sufferin', somethin' green is breakin' out
+Bleedin' through the rubble with our bare hands
+We found us a reason we don't understand
+Nobody's happy, but we're burnin' so bright
+Like the flowers in the cracks of the night
+
+Nobody's happy
+But we keep on lookin'
+Mm, we keep on lookin'</pre></details>
+    <a class="catalog-link" href="#releases">浏览全部作品 ↓</a>
+  </div>
+  <img class="art" src="/music/nobodys-happy-no-cover.webp" alt="一人徒手扒开碎石，野花从混凝土裂缝中长出" width="900" height="900" fetchpriority="high" decoding="async">
+</section>
+<section class="music-catalog" id="releases" aria-labelledby="releases-title"><h2 id="releases-title">全部作品</h2>
+<h3>站内试听</h3>
+<section class="lyric-note music-preview catalog-track" id="zhi-chi-zhi-jian" aria-labelledby="zhi-chi-zhi-jian-title">
+  <img class="lyric-cover" src="/music/zhi-chi-zhi-jian-cover.webp" alt="雨后街上，两人相隔几步，水洼里映着花火" width="900" height="900" loading="lazy" decoding="async">
+  <div>
+    <p class="eyebrow">站内试听 / Charl</p>
+    <h4 id="zhi-chi-zhi-jian-title">咫尺之间</h4>
+    <p class="description">我想朝你再走一点<br>又怕你听见我的胆怯</p>
+    <audio controls preload="none" aria-label="试听 Charl 的《咫尺之间》">
+      <source src="/music/zhi-chi-zhi-jian.mp3" type="audio/mpeg">
+      <a href="/music/zhi-chi-zhi-jian.mp3">打开音频</a>
+    </audio>
+    <details id="zhi-chi-zhi-jian-lyrics"><summary>展开歌词</summary><pre>窗前雨初歇
+花火浮在水面
+那天你欲言又止
+我听着人声渐渐远去
+
+风掠过我的衣袖
+我以为你会叫住我
+转过身的那一刻
+我把脚步放得很慢
+
+咫尺之间
+一句话有多远
+我想朝你再走一点
+又怕你听见我的胆怯
+
+咫尺之间
+一句话有多远
+我想朝你再走一点
+又怕你听见我的胆怯
+
+那一声沉入雨里
+今夜才有回音
+
+屋里还亮着微光
+也迟迟在门口 静静地等
+
+咫尺之间
+一句话有多远
+我想朝你再走一点
+又怕你听见我的胆怯
+
+我记得你手心的暖
+也记得松开那一晚
+身后响起熟悉的脚步
+一回眸 你仍在原地
+
+咫尺之间
+一句话有多远
+我想朝你再走一点
+又怕你听见我的胆怯
+
+咫尺之间
+一句话有多远
+我想朝你再走一点
+又怕你听见我的胆怯</pre></details>
+  </div>
+</section>
+<section class="lyric-note music-preview catalog-track" id="here-tonight" aria-labelledby="here-tonight-title">
+  <img class="lyric-cover" src="/music/here-tonight-cover.webp" alt="《Here Tonight》封面，月光下的小熊、星星与木马" width="900" height="900" loading="lazy" decoding="async">
+  <div>
+    <p class="eyebrow">站内试听 / Charl</p>
+    <h4 id="here-tonight-title">Here Tonight</h4>
+    <p class="description">一首留给入睡前那片安静的歌。</p>
+    <audio controls preload="none" aria-label="试听 Charl 的《Here Tonight》">
+      <source src="/music/here-tonight.mp3" type="audio/mpeg">
+      <a href="/music/here-tonight.mp3">打开音频</a>
+    </audio>
+    <details><summary>展开歌词</summary><pre lang="en">Your coat is hanging by the door
+I almost call you from the hall
+You leave the kindest words for strangers
+Then wonder if you're good enough
+You say you're strong enough to carry
+What no one sees you carrying home
+
+You can set that weight beside me
+You belong before you prove a thing
+
+Kathy, I wish you were here tonight
+Come closer, love
+Leave the world outside
+You don't need to shine for me
+I love the light you cannot see
+Let someone be there for you
+
+Your Jellycat bear climbs off the bed
+With every secret you once said
+Twinkle Twinkle leaves your dreams
+And brings a little light downstairs
+They walk beside your quiet footsteps
+When courage feels too far away
+Small friends with brave and open hearts
+To help you face another day
+
+You stand so tall on trembling knees
+Still making room for someone else
+But even you can need a hand
+Without becoming any less
+Across the miles, I keep a place
+Where you can simply be yourself
+
+Kathy, I wish you were here tonight
+Come closer, love
+Let those tired shoulders fall
+You can be strong and lean here too
+When being brave has worn you through
+Let someone be there for you</pre></details>
+  </div>
+</section>
+<h3>在 Spotify 收听</h3>
+<section class="lyric-note catalog-track" id="pv-residents" aria-labelledby="release-title"><img class="lyric-cover" loading="lazy" src="/music/pv-residents.jpeg" alt="封面：一间神秘的工作室里，有孔雀、兔子、浣熊，还有一位戴深色帽子的男子。" width="1024" height="1024" decoding="async"><div><p class="eyebrow">万圣节单曲</p><h4 id="release-title">PV Residents Are Quietly Getting Ready</h4><p class="description">用音乐、对白和一个准备得格外周全的社区，讲述一段万圣节故事。</p><a class="button" href="https://open.spotify.com/track/3nJEKnXLhjk0VcyJKGNRn0" target="_blank" rel="noopener noreferrer">在 Spotify 收听 ↗</a><a class="secondary" href="https://distrokid.com/hyperfollow/charl8/pv-residents-are-quietly-getting-ready" target="_blank" rel="noopener noreferrer">查看发行页面 ↗</a><details><summary>展开歌词</summary><pre lang="en">Good morning, PV, where the grass stays green
+Every little window shines a little too clean
+Coffee on the counter, silver on the sea
+Everybody's right where they're supposed to be
+Adriana waves beside a freshly painted gate
+A long box on the driveway its delivery running late
+Val has set the roses in a beautiful display
+All their little faces turn the other way
+
+I help her lift the package
+We set it by the doorway
+She turns back to the ribbons
+Where the climbing roses grow
+Something underneath the hedge politely clears its throat
+She pats down a wayward leaf
+And buttons up a coat
+
+The sunset's getting syrupy
+The street is turning gold
+A gentleman beside the steps
+Looks thin and rather cold
+A dinner jacket, polished shoes
+A crooked little tie
+I reach into my pocket
+Something catches my eye
+One finger lifts
+The knot slides right
+
+The hedges lift their hems, the shadows leave the wall
+Those tasteful decorations aren't decorative at all
+The ghosts are at the ironing boards, complaining of the heat
+A pair of shoes goes strolling past
+Without a pair of feet
+A face behind a flowerpot says
+A witch is checking wattage, a spider checks the span
+A head upon the table says
+
+PV residents are quietly getting ready
+Silverware is polished and the ladder's holding steady
+Every little nightmare has a little place to be
+Nothing out of order
+Just a touch of oddity
+
+A raccoon family sorts the sweets beneath the porch light's glow
+The smallest checks each wrapper; rows of candy come and go
+A peacock fans his costume out in purple, gold and blue
+A groundhog checks the doorway
+While a rabbit pins a shoe
+
+Snip a little, zip a little, sweep it out of sight
+Nothing like a tidy lawn to set the wrong things right
+
+PV residents are quietly getting ready
+Not until the signal, now
+Easy, darling
+Steady
+Every little secret's tucked away and out of sight
+Every little welcome mat
+Is straightened for the night
+
+I ought to keep on walking
+There's nothing here to see
+But something in that open box
+Is looking back at me
+I lean beyond the roses
+I shift my weight an inch
+A twig beneath my shoe
+
+Good evening, PV, where the lawns stay green
+Every little window shines a little too clean
+Just a few decorations, nothing much to see
+Everybody's right where they're supposed to be
+
+I turn
+A little giggle
+Look back
+A painted grin
+I make it to my doorstep
+Before I put the key in</pre></details></div></section>
+<section class="lyric-note"><a class="song-cover-link" href="https://open.spotify.com/track/1xRzF5z2MDXnj43QwOlqM6" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 收听潮汐之外"><img class="lyric-cover" src="/music/tide-cover.webp" alt="潮汐之外封面" width="1254" height="1254" decoding="async"></a><div><p class="eyebrow">歌词手记 / 潮汐之外</p><blockquote>“成功不过是周期，失败也只是天气。”</blockquote><cite>Charl · 《潮汐之外》</cite><a class="song-listen" href="https://open.spotify.com/track/1xRzF5z2MDXnj43QwOlqM6" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 收听潮汐之外">在 Spotify 收听 <span aria-hidden="true">↗</span></a><details><summary>阅读歌词手稿 +</summary><pre>从江尾的潮声 走进异乡的雪
+护照第一次摊开 世界有了章节
+纸机票夹在掌心 像临时的坐标
+不同口音围坐一桌 各自谈论浪潮
+
+看过工厂的灯 比星光更加整齐
+看过一座城 把刻苦写进呼吸
+那时相信只要向前 就能不断超越自己
+以为潮水一路上涨 所有船都被托起
+
+后来上海的霓虹 在车窗里面流转
+所有人追赶明天 怕被今天甩得太远
+房子 票子 位子 把姓名钉在时代
+以为终于靠岸 回头仍在浪里徘徊
+
+直到潮水退去 河床露出狰狞的一面
+才懂努力和结果 从来不是直线
+世界并未失约 它从没承诺永远
+我把旧地图折起 亲手再画经纬线
+
+Different cities, different clocks
+I crossed the world, outgrew the map
+Four seas breathing under me
+No single shore can name me
+
+I&#x27;ve seen the high tide, seen it fall
+Still hear the ocean through it all
+I&#x27;ve been everywhere, now I know
+I don&#x27;t need to arrive anymore
+
+曼谷天色未亮 摩托声划过街角
+昨夜的问题未睡 比太阳来得更早
+迪拜已经入夜 光柱升起又落下
+繁华被压成三分钟 演完时代的步伐
+
+有人用百年筑墙 有人一夜改写入口
+有人抱紧正确答案 却错过变化的时候
+旧世界尚未谢幕 新世界已换剧本
+时间从来不是河流 它在各处同时分岔
+
+见过规则保护人 也见它变成围栏
+见过经验是把钥匙 转眼又成为负担
+繁华浮在表面 底下流动无非人性
+所谓成熟 是看清之后仍保留感情
+
+我不再寻找一座城 替我回答以后
+也不让一个身份 决定我能走多久
+系统可以借我风 但不能替我掌舵
+我读懂所有规则 只为不被规则概括
+
+Different cities, different clocks
+Four seas breathing under me
+I&#x27;ve seen the high tide, seen it fall
+No single shore can name me
+
+没有终点
+也没有标准时间
+
+不同的世界
+在同一天出现
+
+No fixed position
+No final form
+
+洛杉矶的黄昏 把影子拖得很长
+太平洋从不回答 只把问题推回岸上
+飞机在云里隐去 城市退到身后
+那些从前追赶的 如今都可以等候
+
+我不是看淡世界 只是不再被它催促
+不把掌声误认方向 不把孤独看作退路
+成功不过是周期 失败也只是天气
+真正炸翻全场的 是随时出发的能力
+
+风口吹向哪里 我不再向风追问
+潮汐升起或退去 我都守得住灵魂
+走过四海 不为把世界踩在脚下
+是终于懂得天空 从未要求谁抵达
+</pre></details></div></section>
+<section class="lyric-note"><a class="song-cover-link" href="https://open.spotify.com/track/7guILlMfuBnfeVrU8whYPt" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 收听退场"><img class="lyric-cover" src="/music/exit-cover.webp" alt="退场封面" width="1254" height="1254" decoding="async"></a><div><p class="eyebrow">歌词手记 / 退场</p><blockquote>“走进没有人为我安排好的黎明。”</blockquote><cite>Charl · 《退场》</cite><a class="song-listen" href="https://open.spotify.com/track/7guILlMfuBnfeVrU8whYPt" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 收听退场">在 Spotify 收听 <span aria-hidden="true">↗</span></a><details><summary>阅读歌词手稿 +</summary><pre>灯亮了
+所有人都在笑
+
+我也笑了
+
+直到忘了
+我为什么站在这里
+
+香槟沿着杯沿倾斜
+有人交换名字和谎言
+闪光灯把黑夜切成碎片
+每张脸 都如此体面
+
+他们说 再靠近一点
+再漂亮一点 再危险一点
+只要所有目光都看向你
+谁在乎你还看不看得见
+
+音乐越来越响
+空气越来越少
+
+我站在人群中央
+却听见世界
+慢慢失焦
+
+三
+二
+一
+
+闭上眼
+向下掉
+
+让我坠落
+坠落
+从这盛大的幻觉
+
+掌声越热烈
+我越找不回
+胸口最后一点知觉
+
+让我坠落
+坠落
+摔碎所有完美
+
+如果被看见
+就是这一切
+
+那我情愿
+消失在你们的视线
+
+他们记得我穿什么
+记得我身边坐着谁
+记得哪一天我登上头条
+却没人问我累不累
+
+有人教我如何微笑
+有人替我定义珍贵
+他们把欲望叫作梦想
+把交换包装成机会
+
+我曾经真的相信
+站得越高
+就越接近自由
+
+直到那一晚
+我低头才发现
+
+脚下没有路
+
+音乐忽然断了
+一秒钟
+
+满室的璀璨
+都停在杯沿上
+
+很远很远的地方
+有人在轻轻哼一首歌
+那么旧 那么暖
+
+是我小时候
+唱给自己听的歌
+从不在乎
+谁会听见
+
+于是我摘下耳环
+放下酒杯
+
+擦掉他们喜欢的
+那一种红
+
+门外没有掌声
+没有镜头
+没有人为我让路
+
+第一次
+
+我竟然觉得
+安静得如此自由
+
+我要离开
+离开
+这场华丽的幻影
+
+不要谁记得
+不要谁理解
+不要你们替我惋惜
+
+我要离开
+离开
+趁我还认得自己
+
+让他们继续
+继续
+交换明天的姓名
+
+而我要穿过
+最后一道闪光
+
+走进没有人为我
+安排好的黎明
+</pre></details></div></section>
+<section class="lyric-note"><a class="song-cover-link" href="https://open.spotify.com/track/6trYFERTZk1S5h0pS6kopW" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 收听Kenting Afterlight"><img class="lyric-cover" src="/music/kenting-cover.webp" alt="Kenting Afterlight封面" width="1254" height="1254" decoding="async"></a><div><p class="eyebrow">歌词手记 / Kenting Afterlight</p><blockquote>“不用方向，不用答案，只剩夜晚在回响。”</blockquote><cite>Charl · 《Kenting Afterlight》</cite><a class="song-listen" href="https://open.spotify.com/track/6trYFERTZk1S5h0pS6kopW" target="_blank" rel="noopener noreferrer" aria-label="在 Spotify 收听Kenting Afterlight">在 Spotify 收听 <span aria-hidden="true">↗</span></a><details><summary>阅读歌词手稿 +</summary><pre>Ocean breathing slow
+Neon on the road
+
+海风贴着海岸线
+灯塔亮在夜之间
+星光铺开整片天
+世界慢得像从前
+
+宾士滑过黑的边
+银色融进海里面
+没有人说要去哪
+只让时间退回从前
+
+不用方向
+不用答案
+只剩夜晚
+在回响
+
+Kenting night so wide
+Ocean on my side
+Silver through the tide
+We just let it ride
+
+Kenting night so slow
+Neon overflow
+Let the silence glow
+We don’t need to know
+
+Stay in the light
+Stay in the night
+Stay where the waves collide
+
+椰影落在玻璃外
+海浪反复拍夜海
+整座岛没有对白
+只有风在徘徊
+
+后视镜里的灯
+慢慢退成尘
+像走出一个旧梦
+又进入下一程
+
+Hold this moment now
+Don’t let the silence drown
+We’re weightless somehow
+
+Kenting night so wide
+Ocean on my side
+Silver through the tide
+We just let it ride
+
+Stay in the light
+Stay in the night
+Stay where the waves collide
+</pre></details></div></section>
+</section>
+<section class="about" id="about"><h2>名字背后的创作。</h2><div><p>Charl 写词，也做音乐。这里收藏歌曲，以及它们背后的故事。</p></div></section>
+<section class="contact" id="contact"><p class="eyebrow">创作联系</p><h2>欢迎联系。</h2><a class="email" href="mailto:chaox8u@gmail.com">chaox8u@gmail.com</a><p>Charl · 音乐创作者与词作者</p></section>
+</main>
+<footer><span>© 2026 Charl</span><a href="https://open.spotify.com/artist/61Xrbwcyj1K4wIo11GuwvI" target="_blank" rel="noopener noreferrer">在 Spotify 关注 Charl ↗</a></footer>
+<script src="/assets/quality-enhancements.js" defer></script><nav class="ainema-language" aria-label="Language / 语言"><a href="/en/music/" lang="en" hreflang="en" data-language="en">EN</a><a href="/zh/music/" lang="zh-CN" hreflang="zh-CN" data-language="zh" aria-current="page">中文</a></nav><script src="/assets/language-links.js" defer></script></body></html>
