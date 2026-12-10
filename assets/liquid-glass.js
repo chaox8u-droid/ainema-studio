@@ -4,7 +4,10 @@
       小控件再加三通道轻微色散；内部做与 L0 相同半径的磨砂。其他环境什么也不做，CSS 的 blur 即为降级。
    2) 大卡片同屏多、面积大：平时用 L0，只给指针下的那一张开透镜（位移图在空闲时预先生成）。
    3) 指针柔光：只在悬停期间、用 requestAnimationFrame 合并更新 --lg-x / --lg-y；离开即停，空闲零开销。
-   4) 按压回弹：WAAPI 驱动独立的 scale 属性（阻尼弹簧关键帧），由合成器执行。
+   4) 按压回弹：WAAPI 驱动独立的 scale 属性（阻尼弹簧关键帧），由合成器执行；按下点泛起一圈光纹。
+   5) 液态动效（v3）：卡片入场（模糊→清晰、上浮、扫光，错峰）；玻璃里一层随滚动移动的柔和高光（CSS 滚动驱动动画，
+      不支持时用被动滚动 + rAF 合并的回退）；空闲时偶尔一道扫光（CSS 合成器动画，离屏即停，循环几次后自停）；
+      悬停时折射“注入”并回弹、卡片朝指针轻微倾斜；向下滚动时语言胶囊收缩、导航条变得更密。减少动效时全部关闭。
    位移图斜面曲线的思路参考 kube.io 对 liquid glass 的解析与 bilal 的 Liquid Glass UI（MIT 许可）。 */
 (function () {
   'use strict';
@@ -183,6 +186,7 @@
      采样只在滚动后的那一小段时间里运行，空闲时没有任何逐帧工作。 */
   var tier = 0, probes = 0, probing = false;
   try { tier = +(sessionStorage.getItem('lg-tier') || 0) || 0; } catch (e) {}
+  if (tier >= 2) root.setAttribute('data-lg-lite', '');
   function tierAllows(kind) { return tier < 2 && !(tier >= 1 && (kind === 'bar' || kind === 'field')); }
   function onScrollProbe() {
     if (probing || !lensOn || probes >= 2 || tier >= 2) return;
@@ -197,7 +201,7 @@
       if (dts[18] > 20) {
         tier++;
         try { sessionStorage.setItem('lg-tier', String(tier)); } catch (e) {}
-        if (tier >= 2) stopLens();
+        if (tier >= 2) { stopLens(); root.setAttribute('data-lg-lite', ''); }
         else d.querySelectorAll('[style*="--lg-lens"]').forEach(function (n) { applyLens(n); });
       }
     }
@@ -271,7 +275,27 @@
     if (t === lensCur) return;
     if (lensCur) { lensCur.style.removeProperty('--lg-lens'); if (ro) ro.unobserve(lensCur); }
     lensCur = t;
-    if (t) { applyLens(t); if (ro) ro.observe(t, { box: 'border-box' }); } /* 悬停期间尺寸变化也重算 */
+    if (t) { applyLens(t); if (ro) ro.observe(t, { box: 'border-box' }); pourIn(t); } /* 悬停期间尺寸变化也重算 */
+  }
+
+  /* 折射“注入”：悬停开透镜时，位移强度从 0 弹到 1.22 倍再回落到 1（约 650ms，只在这一小段时间里逐帧更新） */
+  var pourRaf = 0;
+  function pourIn(t) {
+    if (!motionOn) return;
+    var m = /#(lg-\d+)/.exec(t.style.getPropertyValue('--lg-lens')), f = m && d.getElementById(m[1]);
+    if (!f) return;
+    var nodes = [].slice.call(f.querySelectorAll('feDisplacementMap')), base = nodes.map(function (n) { return n.__lgS || (n.__lgS = +n.getAttribute('scale')); });
+    var t0 = 0; cancelAnimationFrame(pourRaf);
+    function step(now) {
+      if (!t0) t0 = now;
+      var x = Math.min((now - t0) / 650, 1);
+      /* 欠阻尼弹簧：1 − e^(−6x)·cos(9x) */
+      var k = x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(9 * x);
+      nodes.forEach(function (n, i) { n.setAttribute('scale', (base[i] * k).toFixed(2)); });
+      if (x < 1 && lensCur === t) pourRaf = requestAnimationFrame(step);
+      else nodes.forEach(function (n, i) { n.setAttribute('scale', base[i]); });
+    }
+    pourRaf = requestAnimationFrame(step);
   }
 
   /* ---------- 2. 指针柔光 ---------- */
@@ -281,11 +305,18 @@
     var r = cur.getBoundingClientRect();
     cur.style.setProperty('--lg-x', (px - r.left).toFixed(1) + 'px');
     cur.style.setProperty('--lg-y', (py - r.top).toFixed(1) + 'px');
+    if (cur.__lgTilt) { /* 卡片朝指针轻微倾斜（最多约 1.8°） */
+      var nx = (px - r.left) / r.width - 0.5, ny = (py - r.top) / r.height - 0.5;
+      cur.style.setProperty('--lg-ry', (nx * 3.6).toFixed(2) + 'deg');
+      cur.style.setProperty('--lg-rx', (-ny * 3.6).toFixed(2) + 'deg');
+    }
   }
   function onMove(e) { if (!cur) return; px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(paint); }
   function setCur(t, e) {
     if (t === cur) return;
+    if (cur && cur.__lgTilt) { cur.style.removeProperty('--lg-rx'); cur.style.removeProperty('--lg-ry'); }
     cur = t; setHoverLens(t);
+    if (cur) cur.__lgTilt = kindOf(cur) === 'card' && r3d(cur);
     if (cur) { d.addEventListener('pointermove', onMove, { passive: true }); if (e) onMove(e); }
     else d.removeEventListener('pointermove', onMove);
   }
@@ -297,7 +328,7 @@
 
   /* ---------- 3. 按压回弹（阻尼弹簧，水平/垂直略错相 → 轻微果冻感） ---------- */
   function springFrames(fromX, fromY, k, zeta, ms) {
-    var frames = [], N = 30, wd = k * Math.sqrt(1 - zeta * zeta);
+    var frames = [], N = 40, wd = k * Math.sqrt(1 - zeta * zeta);
     for (var i = 0; i <= N; i++) {
       var t = (i / N) * ms / 1000, env = Math.exp(-zeta * k * t);
       var sx = 1 + (fromX - 1) * env * Math.cos(wd * t), sy = 1 + (fromY - 1) * env * Math.cos(wd * t + 0.55);
@@ -317,13 +348,27 @@
   function startPress(t) {
     pressed = t;
     var card = isHoverKind(kindOf(t)) || kindOf(t) === '';
-    t.__lgTo = card ? [0.985, 0.985] : [1.04, 0.93];
+    t.__lgTo = card ? [0.976, 0.962] : [1.08, 0.88]; /* 果冻：横向略胀、纵向压扁 */
     if (pressAnim) pressAnim.cancel();
-    pressAnim = t.animate([{ scale: '1 1' }, { scale: t.__lgTo[0] + ' ' + t.__lgTo[1] }], { duration: card ? 180 : 140, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    pressAnim = t.animate([{ scale: '1 1' }, { scale: t.__lgTo[0] + ' ' + t.__lgTo[1] }], { duration: card ? 180 : 130, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
     kick(pressAnim);
+    if (downAt) ripple(t, downAt[0], downAt[1]);
   }
+  /* 按下点泛起一圈光纹：一个合成器动画的圆环，结束即移除 */
+  function ripple(t, x, y) {
+    var s = t.__lgShine; if (!s || !s.isConnected) return;
+    var r = t.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2;
+    var g = d.createElement('lg-ripple');
+    g.style.cssText = 'left:' + (x - r.left - size / 2).toFixed(1) + 'px;top:' + (y - r.top - size / 2).toFixed(1) + 'px;width:' + size.toFixed(0) + 'px;height:' + size.toFixed(0) + 'px';
+    s.appendChild(g);
+    var a = g.animate([{ transform: 'scale(.04)', opacity: 0.9 }, { transform: 'scale(1)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.15,.7,.3,1)' });
+    kick(a);
+    a.onfinish = a.oncancel = function () { g.remove(); };
+  }
+  var downAt = null;
   function onDown(e) {
     if (e.button !== 0 || reduceMotion.matches) return;
+    downAt = [e.clientX, e.clientY];
     var t = e.target.closest && e.target.closest(SEL);
     if (t && t.matches('.card-content')) t = t.parentElement;
     if (!t || t.matches('input,select,body>header,.site-header,.nav,.ainema-language')) return;
@@ -342,8 +387,119 @@
     var t = pressed; pressed = null; if (!t) return;
     var card = isHoverKind(kindOf(t)) || kindOf(t) === '', from = currentScale(t);
     if (pressAnim) pressAnim.cancel();
-    pressAnim = t.animate(springFrames(from[0], from[1], card ? 22 : 26, card ? 0.42 : 0.3, card ? 620 : 720), { duration: card ? 620 : 720, easing: 'linear' });
+    pressAnim = t.animate(springFrames(from[0], from[1], card ? 20 : 24, card ? 0.3 : 0.2, card ? 760 : 900), { duration: card ? 760 : 900, easing: 'linear' });
     kick(pressAnim);
+  }
+
+
+  /* ---------- 4. 液态动效（v3） ---------- */
+  var SDA = !!(W.CSS && CSS.supports('animation-timeline', 'view()'));
+  var vio = null, eio = null, liveOn = false, onSet = new Set(), liveSeen = new WeakSet(), sweepN = 0;
+  function r3d(n) { return num(css(n), '--lg-depth', 24) > 0; }
+  function shineOK(n) {
+    if (/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(n.tagName)) return false;
+    var cs = css(n), k = cs.getPropertyValue('--lg-kind').trim();
+    if (!k || k === 'field' || cs.position === 'static') return false;
+    if (num(cs, '--lg-depth', 24) <= 0) return false; /* 教育卡片本身不是玻璃，高光放在玻璃板上 */
+    return true;
+  }
+  function addShine(n) {
+    if (n.__lgShine) return;
+    var sh = d.createElement('lg-shine');
+    sh.setAttribute('aria-hidden', 'true');
+    sh.appendChild(d.createElement('lg-scroll')); sh.appendChild(d.createElement('lg-sweep'));
+    n.appendChild(sh); n.__lgShine = sh; n.setAttribute('data-lg-shine', '');
+    /* 空闲扫光错峰：每个元素一个固定的相位，同一屏里大约同时只有一道光在走 */
+    n.style.setProperty('--lg-delay', (2.2 + (sweepN++ * 1.9) % 13).toFixed(1) + 's');
+  }
+  function sweepOnce(n, delay) {
+    var sw = n.__lgShine && n.__lgShine.lastChild; if (!sw) return;
+    var a = sw.animate([
+      { transform: 'translateX(-140%) skewX(-18deg)', opacity: 0 },
+      { opacity: 1, offset: 0.2 },
+      { transform: 'translateX(140%) skewX(-18deg)', opacity: 0 }
+    ], { duration: 1250, delay: delay || 0, easing: 'cubic-bezier(.45,0,.2,1)' });
+    kick(a);
+  }
+  /* 入场：模糊 → 清晰、上浮并轻微过冲、随后一道扫光；同一批按位置错峰 70ms */
+  function reveal(list) {
+    list.sort(function (a, b) { return a[1].top - b[1].top || a[1].left - b[1].left; });
+    list.forEach(function (it, i) {
+      var n = it[0], delay = Math.min(i, 7) * 70;
+      n.removeAttribute('data-lg-in');
+      var a = n.animate([
+        { opacity: 0, translate: '0 28px', filter: 'blur(10px)' },
+        { opacity: 1, translate: '0 -3px', filter: 'blur(0px)', offset: 0.7 },
+        { opacity: 1, translate: '0 0', filter: 'blur(0px)' }
+      ], { duration: 820, delay: delay, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
+      kick(a);
+      sweepOnce(n.__lgShine ? n : (n.querySelector(':scope > .card-content') || n), delay + 300);
+    });
+  }
+  function liveScan() {
+    if (!liveOn) return;
+    var vh = W.innerHeight, fresh = [];
+    d.querySelectorAll(SEL).forEach(function (n) {
+      if (liveSeen.has(n)) return;
+      liveSeen.add(n);
+      if (shineOK(n)) addShine(n);
+      vio.observe(n);
+      if (kindOf(n) === 'card') {
+        var r = n.getBoundingClientRect();
+        if (r.top < vh && r.bottom > 0) { if (n.__lgShine) fresh.push(n); }
+        else if (r.width || r.height) { n.setAttribute('data-lg-in', 'wait'); eio.observe(n); }
+      }
+    });
+    /* 首屏的卡片不藏起来（避免闪一下），只给它们一道错峰扫光，让页面一打开就是“活”的 */
+    fresh.forEach(function (n, i) { sweepOnce(n, 250 + Math.min(i, 7) * 140); });
+  }
+  function startLive() {
+    if (liveOn || !W.IntersectionObserver) return;
+    liveOn = true; root.setAttribute('data-lg-motion', '');
+    vio = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        var n = en.target;
+        if (en.isIntersecting) { n.setAttribute('data-lg-on', ''); onSet.add(n); }
+        else { n.removeAttribute('data-lg-on'); onSet.delete(n); }
+      });
+      if (!SDA) scrollSheen();
+    }, { rootMargin: '80px 0px' });
+    eio = new IntersectionObserver(function (es) {
+      var list = [];
+      es.forEach(function (en) { if (en.isIntersecting) { eio.unobserve(en.target); list.push([en.target, en.boundingClientRect]); } });
+      if (list.length) reveal(list);
+    }, { rootMargin: '0px 0px -8% 0px' });
+    W.addEventListener('scroll', onScrollLive, { passive: true });
+    onScrollLive();
+    liveScan();
+  }
+  function stopLive() {
+    if (!liveOn) return;
+    liveOn = false; root.removeAttribute('data-lg-motion'); root.removeAttribute('data-lg-scroll');
+    W.removeEventListener('scroll', onScrollLive);
+    if (vio) vio.disconnect(); if (eio) eio.disconnect(); vio = eio = null;
+    d.querySelectorAll('[data-lg-in]').forEach(function (n) { n.removeAttribute('data-lg-in'); });
+    d.querySelectorAll('[data-lg-on]').forEach(function (n) { n.removeAttribute('data-lg-on'); });
+    onSet.clear(); liveSeen = new WeakSet();
+  }
+  /* 滚动：只在方向改变或越过顶部阈值时写一次属性（导航收缩）；不支持滚动驱动动画时，用 rAF 合并更新可见元素的高光位置 */
+  var lastY = 0, dir = '', sRaf = 0;
+  function onScrollLive() {
+    var y = W.scrollY || 0, nd = dir;
+    if (y < 64) { nd = 'top'; lastY = y; }
+    else if (y > lastY + 8) { nd = 'down'; lastY = y; }
+    else if (y < lastY - 8) { nd = 'up'; lastY = y; }
+    if (nd !== dir) { dir = nd; root.setAttribute('data-lg-scroll', nd); }
+    if (!SDA && !sRaf) sRaf = requestAnimationFrame(scrollSheen);
+  }
+  function scrollSheen() {
+    sRaf = 0; if (!liveOn || tier >= 2) return;
+    var vh = W.innerHeight, rs = [];
+    onSet.forEach(function (n) { if (n.__lgShine) rs.push([n, n.getBoundingClientRect()]); });
+    rs.forEach(function (it) {
+      var r = it[1], p = Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height)));
+      it[0].__lgShine.firstChild.style.transform = 'translate(' + (-30 + 60 * p).toFixed(1) + '%,' + (-40 + 80 * p).toFixed(1) + '%) rotate(' + (-8 + 16 * p).toFixed(1) + 'deg)';
+    });
   }
 
   /* ---------- 启动 ---------- */
@@ -353,10 +509,12 @@
     if (want && !motionOn) {
       d.addEventListener('pointerover', onOver, { passive: true }); d.addEventListener('pointerout', onOut, { passive: true });
       d.addEventListener('pointerdown', onDown, { passive: true }); motionOn = true;
+      startLive();
     }
     if (!want && motionOn) {
       setCur(null); d.removeEventListener('pointerover', onOver); d.removeEventListener('pointerout', onOut);
       d.removeEventListener('pointerdown', onDown); motionOn = false;
+      stopLive();
     }
   }
   function syncLens() { var want = lensAllowed(); if (want && !lensOn) startLens(); else if (!want && lensOn) stopLens(); }
@@ -370,10 +528,12 @@
     new MutationObserver(function (recs) {
       var relevant = recs.some(function (r) {
         if (defs && (r.target === defs || defs.contains(r.target))) return false; /* 本脚本自己的滤镜增删 */
-        for (var i = 0; i < r.addedNodes.length; i++) { var n = r.addedNodes[i]; if (n.nodeType === 1 && !(n.hasAttribute && n.hasAttribute('data-lg')) && n.namespaceURI !== SVGNS) return true; }
-        return r.removedNodes.length > 0;
+        if (/^LG-/.test(r.target.tagName)) return false;
+        for (var i = 0; i < r.addedNodes.length; i++) { var n = r.addedNodes[i]; if (n.nodeType === 1 && !(n.hasAttribute && n.hasAttribute('data-lg')) && n.namespaceURI !== SVGNS && !/^LG-/.test(n.tagName)) return true; }
+        for (var j = 0; j < r.removedNodes.length; j++) { var m = r.removedNodes[j]; if (!(m.nodeType === 1 && /^LG-/.test(m.tagName))) return true; }
+        return false;
       });
-      if (relevant && !timer) timer = setTimeout(function () { timer = 0; scan(); }, 200);
+      if (relevant && !timer) timer = setTimeout(function () { timer = 0; scan(); liveScan(); }, 200);
     }).observe(d.body, { childList: true, subtree: true });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
