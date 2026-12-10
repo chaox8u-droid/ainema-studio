@@ -269,6 +269,7 @@ body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a),
 body[data-reading-polish="music"] :is(.catalog-track,.lyric-note){border-radius:28px}
 html:has(link[href^="/physical-ai/assets/style.css"]) .essay-card,
 html:has(link[href^="/education/assets/style.css"]) .card{border-radius:30px}
+html:has(link[href^="/education/assets/style.css"]) .card{isolation:isolate} /* 底板与高光环留在卡片自己的层叠上下文里，不压住吸顶导航 */
 body[data-reading-polish="home"] .journal-hero :is(a.primary,a.secondary),
 body[data-reading-polish="home"] .music-platforms .button{border-radius:999px}
 body[data-reading-polish="home"] .journal-hero :is(a.primary,a.secondary){display:inline-flex;align-items:center;padding:12px 22px;min-height:46px}
@@ -320,7 +321,8 @@ body[data-reading-polish="home"] .journal-hero :is(a.primary,a.secondary){displa
     html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav),
     body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header,
     body .ainema-language
-  ){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--lg-lens:initial;background:var(--lg-solid)!important}
+  ):is(*,:hover){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--lg-lens:initial;--lg-glow:0;background:var(--lg-solid)!important}
+  /* 上面的 :is(*,:hover) 让特异度与悬停规则相同，悬停时也保持实色 */
 }
 @media (forced-colors:active),(prefers-reduced-transparency:reduce){
   :is(

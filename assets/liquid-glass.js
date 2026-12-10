@@ -144,7 +144,8 @@
     var inUse = new Set();
     d.querySelectorAll('[style*="--lg-lens"]').forEach(function (n) { var m = /#(lg-\d+)/.exec(n.style.getPropertyValue('--lg-lens')); if (m) inUse.add(m[1]); });
     filterCache.forEach(function (v, k) {
-      if (filterCache.size > MAX_FILTERS && !inUse.has(v.id)) { v.node.remove(); filterCache.delete(k); }
+      /* 一次降到 3/4，成批淘汰，避免每次预热都触发一次淘汰 */
+      if (filterCache.size > MAX_FILTERS * 0.75 && !inUse.has(v.id)) { v.node.remove(); filterCache.delete(k); }
     });
   }
 
@@ -243,9 +244,14 @@
     observed.forEach(function (n) { n.style.removeProperty('--lg-lens'); });
     observed.clear();
   }
+  function prune() {
+    if (cur && !cur.isConnected) setCur(null);
+    if (lensCur && !lensCur.isConnected) lensCur = null;
+    observed.forEach(function (n) { if (!n.isConnected) { observed.delete(n); if (ro) ro.unobserve(n); if (io) io.unobserve(n); } });
+  }
   function scan() {
+    prune();
     if (!lensOn) return;
-    observed.forEach(function (n) { if (!n.isConnected) { observed.delete(n); if (ro) ro.unobserve(n); } });
     d.querySelectorAll(SEL).forEach(function (n) { if (!observed.has(n)) { observed.add(n); io.observe(n); } });
   }
 
@@ -263,9 +269,9 @@
   function setHoverLens(n) {
     var t = lensOn && n ? lensTargetOf(n) : null;
     if (t === lensCur) return;
-    if (lensCur) lensCur.style.removeProperty('--lg-lens');
+    if (lensCur) { lensCur.style.removeProperty('--lg-lens'); if (ro) ro.unobserve(lensCur); }
     lensCur = t;
-    if (t) applyLens(t);
+    if (t) { applyLens(t); if (ro) ro.observe(t, { box: 'border-box' }); } /* 悬停期间尺寸变化也重算 */
   }
 
   /* ---------- 2. 指针柔光 ---------- */
@@ -362,8 +368,8 @@
     /* 文字档案列表由脚本生成：新卡片出现时补上观察（忽略本脚本自己插入的 svg；防抖 200ms） */
     var timer = 0;
     new MutationObserver(function (recs) {
-      if (!lensOn) return;
       var relevant = recs.some(function (r) {
+        if (defs && (r.target === defs || defs.contains(r.target))) return false; /* 本脚本自己的滤镜增删 */
         for (var i = 0; i < r.addedNodes.length; i++) { var n = r.addedNodes[i]; if (n.nodeType === 1 && !(n.hasAttribute && n.hasAttribute('data-lg')) && n.namespaceURI !== SVGNS) return true; }
         return r.removedNodes.length > 0;
       });
