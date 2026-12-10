@@ -293,7 +293,7 @@ body[data-reading-polish="home"] .journal-hero :is(a.primary,a.secondary){displa
 }
 
 /* 静态透镜在滚动期间让位给同半径磨砂（内部看起来一样，只少了边缘折射），保证滚动流畅 */
-html[data-lg-scrolling] [data-lg-static]{--lg-lens:blur(var(--lg-frost,10px))!important}
+html[data-lg-scrolling] [data-lg-static],[data-lg-entering][data-lg-static]{--lg-lens:blur(var(--lg-frost,10px))!important}
 
 /* ---------- 3. 动效：柔光淡入、卡片轻抬（弹簧曲线）；按压回弹由 JS（WAAPI 的 scale）完成 ---------- */
 @media (prefers-reduced-motion:no-preference){
@@ -417,7 +417,7 @@ lg-shine{display:none}
     html[data-lg-motion] lg-shine>lg-scroll{
       display:block;position:absolute;left:-30%;top:-70%;width:160%;height:140%;
       background:radial-gradient(closest-side,rgb(255 255 255/var(--lg-band)),rgb(255 255 255/0));
-      transform:translate(-30%,-40%) rotate(-8deg);will-change:transform;
+      transform:translate(-30%,-40%) rotate(-8deg);
     }
     html[data-lg-motion] lg-shine>lg-sweep{
       display:block;position:absolute;top:-20%;bottom:-20%;left:0;width:46%;
@@ -435,8 +435,8 @@ lg-shine{display:none}
       html[data-lg-motion]:not([data-lg-lite]) [data-lg-on]>lg-shine>lg-scroll{animation:lg-scrollsheen linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
     }
     /* 浅色文字的玻璃（蓝色主视觉上的次按钮）高光更淡，保证文字对比度 */
-    body[data-reading-polish="home"] .journal-hero a.secondary>lg-shine{--lg-band:.07}
-    body .ainema-language>lg-shine{--lg-band:.16}
+    html[data-lg-motion] [data-lg-light]>lg-shine{--lg-band:.05}
+    body[data-reading-polish="home"] .journal-hero a.secondary>lg-shine{--lg-band:.02}
   }
 }
 @keyframes lg-sweep{
@@ -485,7 +485,7 @@ lg-shine{display:none}
       background-color:rgba(247,251,253,.72);box-shadow:0 0 12px 5px rgba(247,251,253,.72);border-radius:12px;
     }
     html:has(link[href^="/physical-ai/assets/style.css"]) .site-header>:is(a,nav),
-    html:has(link[href^="/education/assets/style.css"]) .nav>*{
+    html:has(link[href^="/education/assets/style.css"]) .nav>:not(lg-shine){
       background-color:rgba(10,16,28,.66);box-shadow:0 0 12px 5px rgba(10,16,28,.66);border-radius:12px;
     }
   }
@@ -496,5 +496,5 @@ lg-shine{display:none}
   html:has(link[href^="/education/assets/style.css"]) :is(.nav,.card>.card-content){text-shadow:none!important}
   body[data-reading-polish]>header :is(a,nav):not(nav a),
   html:has(link[href^="/physical-ai/assets/style.css"]) .site-header>:is(a,nav),
-  html:has(link[href^="/education/assets/style.css"]) .nav>*{background-color:transparent!important;box-shadow:none!important}
+  html:has(link[href^="/education/assets/style.css"]) .nav>:not(lg-shine){background-color:transparent!important;box-shadow:none!important}
 }

@@ -267,7 +267,7 @@
     observed.forEach(function (n) { if (!n.isConnected) { observed.delete(n); if (ro) ro.unobserve(n); if (io) io.unobserve(n); } });
   }
   function scan() {
-    prune();
+    prune(); livePrune();
     if (!lensOn) return;
     d.querySelectorAll(SEL).forEach(function (n) { if (!observed.has(n)) { observed.add(n); io.observe(n); } });
   }
@@ -318,18 +318,25 @@
     var r = cur.getBoundingClientRect();
     cur.style.setProperty('--lg-x', (px - r.left).toFixed(1) + 'px');
     cur.style.setProperty('--lg-y', (py - r.top).toFixed(1) + 'px');
-    if (cur.__lgTilt) { /* 卡片朝指针轻微倾斜（最多约 1.8°） */
-      var nx = (px - r.left) / r.width - 0.5, ny = (py - r.top) / r.height - 0.5;
-      cur.style.setProperty('--lg-ry', (nx * 3.6).toFixed(2) + 'deg');
-      cur.style.setProperty('--lg-rx', (-ny * 3.6).toFixed(2) + 'deg');
+    if (tiltT) { /* 卡片朝指针轻微倾斜（最多约 1.8°）；指针在卡片里的按钮上时，倾斜仍作用在卡片上 */
+      var tr = tiltT === cur ? r : tiltT.getBoundingClientRect();
+      var nx = (px - tr.left) / tr.width - 0.5, ny = (py - tr.top) / tr.height - 0.5;
+      tiltT.style.setProperty('--lg-ry', (nx * 3.6).toFixed(2) + 'deg');
+      tiltT.style.setProperty('--lg-rx', (-ny * 3.6).toFixed(2) + 'deg');
     }
+  }
+  var tiltT = null;
+  function setTilt(t) {
+    if (t === tiltT) return;
+    if (tiltT) { tiltT.style.removeProperty('--lg-rx'); tiltT.style.removeProperty('--lg-ry'); }
+    tiltT = t;
   }
   function onMove(e) { if (!cur) return; px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(paint); }
   function setCur(t, e) {
     if (t === cur) return;
-    if (cur && cur.__lgTilt) { cur.style.removeProperty('--lg-rx'); cur.style.removeProperty('--lg-ry'); }
     cur = t; setHoverLens(t);
-    if (cur) cur.__lgTilt = kindOf(cur) === 'card' && r3d(cur);
+    var tt = cur ? (lensTargetOf(cur) || cur) : null;
+    setTilt(tt && motionOn && kindOf(tt) === 'card' && r3d(tt) ? tt : null);
     if (cur) { d.addEventListener('pointermove', onMove, { passive: true }); if (e) onMove(e); }
     else d.removeEventListener('pointermove', onMove);
   }
@@ -350,7 +357,8 @@
     frames[N].scale = '1 1';
     return frames;
   }
-  var pressed = null, pressAnim = null, touchTimer = 0, pendingT = null;
+  var pressed = null, touchTimer = 0, pendingT = null;
+  function setPress(t, a) { if (t.__lgPress) t.__lgPress.cancel(); t.__lgPress = a; kick(a); } /* 每个元素各自的按压动画，互不打断 */
   /* 立即开始（不等下一次合成提交），按下的反馈不延迟 */
   function kick(a) { try { if (d.timeline && a.startTime == null) a.startTime = d.timeline.currentTime; } catch (e) {} }
   function currentScale(t) {
@@ -362,10 +370,9 @@
     pressed = t;
     var card = isHoverKind(kindOf(t)) || kindOf(t) === '';
     t.__lgTo = card ? [0.976, 0.962] : [1.08, 0.88]; /* 果冻：横向略胀、纵向压扁 */
-    if (pressAnim) pressAnim.cancel();
-    pressAnim = t.animate([{ scale: '1 1' }, { scale: t.__lgTo[0] + ' ' + t.__lgTo[1] }], { duration: card ? 180 : 130, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
-    kick(pressAnim);
-    if (downAt) ripple(t, downAt[0], downAt[1]);
+    var from0 = currentScale(t);
+    setPress(t, t.animate([{ scale: from0[0] + ' ' + from0[1] }, { scale: t.__lgTo[0] + ' ' + t.__lgTo[1] }], { duration: card ? 180 : 130, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }));
+    if (downAt && !t.hasAttribute('data-lg-light')) ripple(t, downAt[0], downAt[1]); /* 浅色文字的面不做光纹，保证对比度 */
   }
   /* 按下点泛起一圈光纹：一个合成器动画的圆环，结束即移除 */
   function ripple(t, x, y) {
@@ -391,9 +398,9 @@
   }
   function onCancel() {
     clearTimeout(touchTimer); pendingT = null; d.removeEventListener('pointerup', onUp);
-    var t = pressed; pressed = null; if (!t || !pressAnim) return;
-    var from = currentScale(t); pressAnim.cancel();
-    pressAnim = t.animate([{ scale: from[0] + ' ' + from[1] }, { scale: '1 1' }], { duration: 160, easing: 'ease-out' }); kick(pressAnim);
+    var t = pressed; pressed = null; if (!t || !t.__lgPress) return;
+    var from = currentScale(t);
+    setPress(t, t.animate([{ scale: from[0] + ' ' + from[1] }, { scale: '1 1' }], { duration: 160, easing: 'ease-out' }));
   }
   function onUp() {
     clearTimeout(touchTimer); d.removeEventListener('pointercancel', onCancel);
@@ -402,31 +409,32 @@
     pendingT = null;
     var t = pressed; pressed = null; if (!t) return;
     var card = isHoverKind(kindOf(t)) || kindOf(t) === '', from = quick ? t.__lgTo : currentScale(t);
-    if (pressAnim) pressAnim.cancel();
-    pressAnim = t.animate(springFrames(from[0], from[1], card ? 20 : 24, card ? 0.3 : 0.2, card ? 760 : 900), { duration: card ? 760 : 900, easing: 'linear' });
-    kick(pressAnim);
+    setPress(t, t.animate(springFrames(from[0], from[1], card ? 20 : 24, card ? 0.3 : 0.2, card ? 760 : 900), { duration: card ? 760 : 900, easing: 'linear' }));
   }
 
 
   /* ---------- 4. 液态动效（v3） ---------- */
   var SDA = !!(W.CSS && CSS.supports('animation-timeline', 'view()'));
-  var vio = null, eio = null, liveOn = false, onSet = new Set(), liveSeen = new WeakSet(), sweepN = 0;
+  var vio = null, eio = null, liveOn = false, onSet = new Set(), liveObs = new Set(), liveSeen = new WeakSet(), sweepN = 0, netT = 0, endT = 0;
   function r3d(n) { return num(css(n), '--lg-depth', 24) > 0; }
   function shineOK(n) {
     if (/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(n.tagName)) return false;
     var cs = css(n), k = cs.getPropertyValue('--lg-kind').trim();
     if (!k || k === 'field' || cs.position === 'static') return false;
     if (num(cs, '--lg-depth', 24) <= 0) return false; /* 教育卡片本身不是玻璃，高光放在玻璃板上 */
+    if (k === 'pill') return false; /* 语言胶囊要求 ≥ 6:1，不叠高光层 */
     return true;
   }
-  function addShine(n) {
-    if (n.__lgShine) return;
+  function lightText(cs) { var m = (cs.color.match(/[\d.]+/g) || []).map(Number); return m.length >= 3 && (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 > 0.6; }
+  function addShine(n, light) {
+    if (n.__lgShine && n.__lgShine.isConnected) return;
     var sh = d.createElement('lg-shine');
     sh.setAttribute('aria-hidden', 'true');
     sh.appendChild(d.createElement('lg-scroll')); sh.appendChild(d.createElement('lg-sweep'));
     n.appendChild(sh); n.__lgShine = sh; n.setAttribute('data-lg-shine', '');
+    if (light) n.setAttribute('data-lg-light', ''); /* 浅色文字：高光压到很淡 */
     /* 空闲扫光错峰：每个元素一个固定的相位，同一屏里大约同时只有一道光在走 */
-    n.style.setProperty('--lg-delay', (2.2 + (sweepN++ * 1.9) % 13).toFixed(1) + 's');
+    if (!n.style.getPropertyValue('--lg-delay')) n.style.setProperty('--lg-delay', (2.2 + (sweepN++ * 1.9) % 13).toFixed(1) + 's');
   }
   function sweepOnce(n, delay) {
     var sw = n.__lgShine && n.__lgShine.lastChild; if (!sw) return;
@@ -437,37 +445,58 @@
     ], { duration: 1250, delay: delay || 0, easing: 'cubic-bezier(.45,0,.2,1)' });
     kick(a);
   }
-  /* 入场：模糊 → 清晰、上浮并轻微过冲、随后一道扫光；同一批按位置错峰 70ms */
+  /* 入场：轻微模糊 → 清晰、上浮并轻微过冲、随后一道扫光；同一批按位置错峰 70ms。
+     先把整批的隐藏状态全部去掉，再逐个做动画（出错也不会有卡片留在隐藏状态）；入场期间静态透镜让位给磨砂。 */
   function reveal(list) {
+    list.forEach(function (it) { it[0].removeAttribute('data-lg-in'); if (eio) eio.unobserve(it[0]); });
     list.sort(function (a, b) { return a[1].top - b[1].top || a[1].left - b[1].left; });
     list.forEach(function (it, i) {
-      var n = it[0], delay = Math.min(i, 7) * 70;
-      n.removeAttribute('data-lg-in');
-      var a = n.animate([
-        { opacity: 0, translate: '0 28px', filter: 'blur(10px)' },
-        { opacity: 1, translate: '0 -3px', filter: 'blur(0px)', offset: 0.7 },
-        { opacity: 1, translate: '0 0', filter: 'blur(0px)' }
-      ], { duration: 820, delay: delay, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
-      kick(a);
-      sweepOnce(n.__lgShine ? n : (n.querySelector(':scope > .card-content') || n), delay + 300);
+      try {
+        var n = it[0], delay = Math.min(i, 7) * 70;
+        n.setAttribute('data-lg-entering', '');
+        var opt = { duration: 820, delay: delay, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' };
+        var a = n.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)', offset: 0.7 }, { opacity: 1, filter: 'blur(0px)' }], opt);
+        /* 位移用 composite:add 叠加在悬停抬起之上，不会抢掉 hover 的 translate */
+        var b = n.animate([{ translate: '0 28px' }, { translate: '0 -3px', offset: 0.7 }, { translate: '0 0' }], { duration: 820, delay: delay, easing: opt.easing, fill: 'backwards', composite: 'add' });
+        kick(a); kick(b);
+        a.onfinish = a.oncancel = function () { n.removeAttribute('data-lg-entering'); };
+        sweepOnce(n.__lgShine ? n : (n.querySelector(':scope > .card-content') || n), delay + 300);
+      } catch (e) { it[0].removeAttribute('data-lg-entering'); }
     });
   }
+  /* 兜底：滚动停下、页面从缓存恢复、加载 1.5 秒后，凡是已在屏幕内却仍在等待的卡片立即入场 */
+  function revealIfOnScreen() {
+    var vh = W.innerHeight, l = [];
+    d.querySelectorAll('[data-lg-in]').forEach(function (n) { var r = n.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh) l.push([n, r]); });
+    if (l.length) reveal(l);
+  }
+  function onFocusIn(e) { var n = e.target.closest && e.target.closest('[data-lg-in]'); if (n) { n.removeAttribute('data-lg-in'); if (eio) eio.unobserve(n); } }
   function liveScan() {
     if (!liveOn) return;
-    var vh = W.innerHeight, fresh = [];
+    /* 先读（样式、尺寸），再统一写，避免逐个元素强制重排 */
+    var vh = W.innerHeight, plan = [];
     d.querySelectorAll(SEL).forEach(function (n) {
-      if (liveSeen.has(n)) return;
-      liveSeen.add(n);
-      if (shineOK(n)) addShine(n);
-      vio.observe(n);
-      if (kindOf(n) === 'card') {
-        var r = n.getBoundingClientRect();
-        if (r.top < vh && r.bottom > 0) { if (n.__lgShine) fresh.push(n); }
-        else if (r.width || r.height) { n.setAttribute('data-lg-in', 'wait'); eio.observe(n); }
+      var lost = n.__lgShine && !n.__lgShine.isConnected; /* 站点脚本替换了内容：补回高光层 */
+      if (liveSeen.has(n) && !lost) return;
+      var cs = css(n), first = !liveSeen.has(n);
+      plan.push({ n: n, first: first, shine: shineOK(n), light: lightText(cs), card: first && cs.getPropertyValue('--lg-kind').trim() === 'card', r: first ? n.getBoundingClientRect() : null });
+    });
+    var fresh = [];
+    plan.forEach(function (it) {
+      var n = it.n;
+      if (it.shine) addShine(n, it.light);
+      if (!it.first) return;
+      liveSeen.add(n); vio.observe(n); liveObs.add(n);
+      if (it.card) {
+        if (it.r.top < vh && it.r.bottom > 0) { if (n.__lgShine) fresh.push(n); }
+        else if (it.r.width || it.r.height) { n.setAttribute('data-lg-in', 'wait'); eio.observe(n); }
       }
     });
     /* 首屏的卡片不藏起来（避免闪一下），只给它们一道错峰扫光，让页面一打开就是“活”的 */
     fresh.forEach(function (n, i) { sweepOnce(n, 250 + Math.min(i, 7) * 140); });
+  }
+  function livePrune() {
+    liveObs.forEach(function (n) { if (!n.isConnected) { liveObs.delete(n); onSet.delete(n); if (vio) vio.unobserve(n); if (eio) eio.unobserve(n); } });
   }
   function startLive() {
     if (liveOn || !W.IntersectionObserver) return;
@@ -482,18 +511,22 @@
     }, { rootMargin: '80px 0px' });
     eio = new IntersectionObserver(function (es) {
       var list = [];
-      es.forEach(function (en) { if (en.isIntersecting) { eio.unobserve(en.target); list.push([en.target, en.boundingClientRect]); } });
+      es.forEach(function (en) { if (en.isIntersecting && en.target.hasAttribute('data-lg-in')) list.push([en.target, en.boundingClientRect]); });
       if (list.length) reveal(list);
-    }, { rootMargin: '0px 0px -8% 0px' });
+    });
     W.addEventListener('scroll', onScrollLive, { passive: true });
+    W.addEventListener('pageshow', revealIfOnScreen);
+    d.addEventListener('focusin', onFocusIn, true);
+    netT = setTimeout(revealIfOnScreen, 1500);
     onScrollLive();
     liveScan();
   }
   function stopLive() {
     if (!liveOn) return;
     liveOn = false; root.removeAttribute('data-lg-motion'); root.removeAttribute('data-lg-scroll');
-    W.removeEventListener('scroll', onScrollLive);
-    if (vio) vio.disconnect(); if (eio) eio.disconnect(); vio = eio = null;
+    W.removeEventListener('scroll', onScrollLive); W.removeEventListener('pageshow', revealIfOnScreen);
+    d.removeEventListener('focusin', onFocusIn, true); clearTimeout(netT); clearTimeout(endT);
+    if (vio) vio.disconnect(); if (eio) eio.disconnect(); vio = eio = null; liveObs.clear();
     d.querySelectorAll('[data-lg-in]').forEach(function (n) { n.removeAttribute('data-lg-in'); });
     d.querySelectorAll('[data-lg-on]').forEach(function (n) { n.removeAttribute('data-lg-on'); });
     onSet.clear(); liveSeen = new WeakSet();
@@ -507,6 +540,7 @@
     else if (y < lastY - 8) { nd = 'up'; lastY = y; }
     if (nd !== dir) { dir = nd; root.setAttribute('data-lg-scroll', nd); }
     if (!SDA && !sRaf) sRaf = requestAnimationFrame(scrollSheen);
+    clearTimeout(endT); endT = setTimeout(revealIfOnScreen, 200); /* 滚动停下后的兜底检查（一次） */
   }
   function scrollSheen() {
     sRaf = 0; if (!liveOn || tier >= 2) return;
@@ -521,7 +555,7 @@
   /* ---------- 启动 ---------- */
   var motionOn = false;
   function syncMotion() {
-    var want = !reduceMotion.matches;
+    var want = !reduceMotion.matches && !root.hasAttribute('data-motion-paused'); /* 也尊重站点自己的“暂停动态”开关 */
     if (want && !motionOn) {
       d.addEventListener('pointerover', onOver, { passive: true }); d.addEventListener('pointerout', onOut, { passive: true });
       d.addEventListener('pointerdown', onDown, { passive: true }); motionOn = true;
@@ -536,6 +570,7 @@
   function syncLens() { var want = lensAllowed(); if (want && !lensOn) startLens(); else if (!want && lensOn) stopLens(); }
   function init() {
     syncMotion(); syncLens();
+    new MutationObserver(function () { syncMotion(); }).observe(root, { attributes: true, attributeFilter: ['data-motion-paused'] });
     [reduceMotion, finePointer, reduceTransp, forcedColors].forEach(function (m) {
       if (m.addEventListener) m.addEventListener('change', function () { syncMotion(); syncLens(); });
     });
