@@ -29,3 +29,86 @@
 .raster img{max-height:235mm!important;width:auto!important;max-width:100%!important;border-color:#aaa}
 .concept-grid{gap:12pt}
 }
+
+/* ===== 视觉精修 v1 · 2026-11-27 · visual only ===== */
+.article-layout .toc a{border-left:2px solid transparent;padding-left:10px;margin-left:-12px}
+.article-layout .toc a:hover{border-left-color:var(--accent)}
+.tools button,.tools a{border-radius:2px}
+.tools button:hover,.tools a:hover{border-color:#4c7967}
+.raster img{box-shadow:0 20px 44px -28px #000}
+.prose blockquote{border-radius:0 3px 3px 0}
+.prose a:hover{text-decoration-color:var(--accent)}
+.prose h2{letter-spacing:-.2px}
+::selection{background:#a7f5d4;color:#090e17}
+@media(prefers-reduced-motion:no-preference){.article-layout .toc a,.tools button,.tools a,.prose a{transition:color .18s ease,border-color .18s ease,text-decoration-color .18s ease}}
+@media(max-width:680px){.article-layout .toc a{border-left:0;padding-left:0;margin-left:0}}
+@media print{.raster img{box-shadow:none!important}}
+/* ===== end 视觉精修 v1 ===== */
+
+/* ===== 玻璃效果 v1 · Physical AI（深色）· 视觉only ===== */
+body{
+  --g-bf:none; --g-fill:#141d2b; --g-fill-2:#1a2535; --g-hdr:#0f1724; --g-panel:#0d1420;
+  --g-rim:0 0 0 1px rgba(255,255,255,.12); --g-lift:0 1px 2px rgba(0,0,0,.3);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body{
+    --g-bf:blur(10px) saturate(1.4);
+    --g-fill:rgba(255,255,255,.055); --g-fill-2:rgba(255,255,255,.10); --g-hdr:rgba(14,21,34,.88); --g-panel:rgba(11,17,28,.92);
+    --g-rim:inset 1px 1px 0 rgba(255,255,255,.34),inset 9px 9px 14px -11px rgba(255,255,255,.2),inset -1px -1px 0 rgba(255,255,255,.07),inset -9px -9px 14px -12px rgba(0,0,0,.4);
+    --g-lift:0 1px 2px rgba(0,0,0,.3),0 16px 30px -18px rgba(0,0,0,.75);
+  }
+}
+@media (prefers-reduced-transparency:reduce){
+  body{--g-bf:none;--g-fill:#141d2b;--g-fill-2:#1a2535;--g-hdr:#0f1724;--g-panel:#0d1420;--g-rim:0 0 0 1px rgba(255,255,255,.12);--g-lift:0 1px 2px rgba(0,0,0,.3)}
+  body::before{display:none!important}
+}
+@supports (corner-shape:squircle){.essay-card,.toc,.prose,.concept,.article-bottom a,.feature,.site-header{corner-shape:squircle}}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(34vw 30vw at 100% 0%,rgba(82,119,255,.15),transparent 70%),
+    radial-gradient(34vw 28vw at 0% 100%,rgba(167,245,212,.08),transparent 70%);
+}
+/* 吸顶玻璃导航（悬浮胶囊） */
+body>.wrap:has(>.site-header){position:sticky;top:8px;z-index:60}
+.site-header{
+  margin-top:8px;height:64px;padding-inline:22px;border:0;border-radius:22px;
+  background:var(--g-hdr);box-shadow:var(--g-rim),var(--g-lift);
+  -webkit-backdrop-filter:var(--g-bf);backdrop-filter:var(--g-bf);
+}
+.article-layout .toc{top:104px}
+/* 主按钮与标签：胶囊 */
+.hero-actions .button,.button{border-radius:999px;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.7),inset -8px -8px 14px -10px rgba(20,90,70,.45),0 14px 28px -14px rgba(167,245,212,.5)}
+.filterbar button{border-radius:999px;border-color:transparent;background:var(--g-fill);box-shadow:var(--g-rim);-webkit-backdrop-filter:var(--g-bf);backdrop-filter:var(--g-bf)}
+.filterbar button[aria-pressed=true]{background:var(--accent);box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.7),inset -7px -7px 12px -9px rgba(20,90,70,.45)}
+.search{border-radius:999px;border:0;background:var(--g-fill);box-shadow:var(--g-rim);padding-inline:18px;margin-left:auto}
+.tools button,.tools a{border-radius:999px;border-color:transparent;background:var(--g-fill);box-shadow:var(--g-rim);-webkit-backdrop-filter:var(--g-bf);backdrop-filter:var(--g-bf);padding-inline:16px}
+/* 卡片：轻玻璃（不加模糊：卡内有动画 SVG，避免每帧重算） */
+.essay-grid{border-left:0;gap:14px}
+.essay-card{border:0;border-radius:22px;background:var(--g-fill);box-shadow:var(--g-rim),var(--g-lift)}
+.essay-card:hover{background:var(--g-fill-2)}
+.feature{border:0;border-radius:26px;overflow:hidden;box-shadow:var(--g-rim),var(--g-lift)}
+.method-links a{border-bottom-color:rgba(255,255,255,.08)}
+/* 文章：目录侧栏 = 玻璃；正文 = 近不透明深色面板 */
+.toc{padding:20px 18px;border-radius:20px;background:var(--g-fill);box-shadow:var(--g-rim),var(--g-lift);-webkit-backdrop-filter:var(--g-bf);backdrop-filter:var(--g-bf)}
+.article-layout{grid-template-columns:210px minmax(0,840px)}
+.prose{padding:40px 40px 24px;border-radius:26px;background:var(--g-panel);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 30px 60px -34px rgba(0,0,0,.8)}
+.concept{border:0;border-radius:18px;background:var(--g-fill);box-shadow:var(--g-rim)}
+.article-bottom{border-top:0}
+.article-bottom a{padding:16px 20px;border-radius:18px;background:var(--g-fill);box-shadow:var(--g-rim),var(--g-lift);-webkit-backdrop-filter:var(--g-bf);backdrop-filter:var(--g-bf)}
+.article-bottom a:hover{background:var(--g-fill-2)}
+@media(max-width:1000px){.article-layout{grid-template-columns:170px minmax(0,1fr)}}
+@media(max-width:680px){
+  .site-header{height:56px;padding-inline:16px;border-radius:18px}
+  .article-layout{display:block}
+  .toc{position:static}
+  .prose{margin-inline:-12px;padding:24px 16px 14px;border-radius:20px}
+  .essay-grid{gap:12px}
+}
+@media (prefers-reduced-motion:no-preference){.essay-card,.article-bottom a{transition:background-color .25s ease,box-shadow .3s ease,transform .25s ease}}
+@media (forced-colors:active){
+  body::before{display:none!important}
+  .essay-card,.card,.note,.toc,.related a,.article-bottom a,.filterbar button,.tools button,.tools a,.search,.concept,.diagram,.site-header,.nav{border:1px solid ButtonText!important;box-shadow:none!important}
+}
+@media print{body::before{display:none!important}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.prose{padding:0;background:none;box-shadow:none}}
+/* ===== end 玻璃效果 v1 ===== */
