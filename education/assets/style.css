@@ -52,3 +52,26 @@ html{scroll-padding-top:96px}
 }
 @media print{body::before{display:none!important}*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.nav{display:none}.prose{padding:0;background:none;box-shadow:none}}
 /* ===== end 玻璃效果 v1 ===== */
+
+/* ===== 边缘光 v2 · 课堂之后 玻璃导航：方向性边缘线 · 纯 CSS，不改任何文字 =====
+   光源固定在左上：约 1px 的细亮线只在上边和左边，沿边缘向右、向下淡出；右下对侧只有很淡的回光。 */
+.nav{
+  position:sticky;
+  box-shadow:var(--g-lift);
+}
+.nav::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.40) 30%,rgba(255,255,255,.14) 62%,rgba(255,255,255,.03) 100%) top/100% 1px no-repeat,
+    linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.40) 30%,rgba(255,255,255,.14) 62%,rgba(255,255,255,.03) 100%) left/1px 100% no-repeat,
+    radial-gradient(64px 64px at 0 0,rgba(255,255,255,.42) 0%,rgba(255,255,255,.16) 45%,rgba(255,255,255,0) 80%) top left/64px 64px no-repeat;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+@media (prefers-reduced-transparency:reduce){.nav::before{display:none} .nav{box-shadow:var(--g-rim),var(--g-lift)}}
+@media (forced-colors:active){.nav::before{display:none} .nav{box-shadow:var(--g-rim),var(--g-lift)}}
+@media print{.nav::before{display:none!important} .nav{box-shadow:var(--g-rim),var(--g-lift)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.nav::before{display:none} .nav{box-shadow:var(--g-rim),var(--g-lift)}}
+/* ===== end 边缘光 v2 ===== */

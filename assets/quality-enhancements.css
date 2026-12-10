@@ -377,3 +377,67 @@ body[data-reading-polish="novel"] .btn{border-radius:999px;border-color:transpar
   body[data-reading-polish="archive"] .reader{padding:0;box-shadow:none;background:none}
 }
 /* ===== end 玻璃效果 v1 ===== */
+
+/* ===== 边缘光 v2 · 方向性边缘线（只改语言小胶囊与玻璃导航）· 纯 CSS，不改任何文字 =====
+   光源固定在左上：约 1px 的细亮线只在上边和左边，沿边缘向右、向下淡出；右下对侧只有很淡的回光。
+   不再使用四边均匀的白色描边。做法：伪元素画一条锥形渐变，用两层蒙版只留下最外 1px 的环。 */
+body .ainema-language{
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.55);
+}
+body .ainema-language::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none; /* 贴着胶囊自身外缘（透明边框所在的 1px），不伸到页面背景上 */
+  background:conic-gradient(from 0deg at 50% 50%,
+    rgba(255,255,255,.55) 0deg,
+    rgba(255,255,255,.50) 30deg,
+    rgba(255,255,255,.36) 52deg,
+    rgba(255,255,255,.12) 70deg,
+    rgba(255,255,255,.03) 90deg,
+    rgba(255,255,255,.03) 180deg,
+    rgba(255,255,255,.05) 215deg,
+    rgba(255,255,255,.14) 242deg,
+    rgba(255,255,255,.40) 262deg,
+    rgba(255,255,255,.66) 285deg,
+    rgba(255,255,255,.82) 315deg,
+    rgba(255,255,255,.66) 340deg,
+    rgba(255,255,255,.55) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+/* 吸顶玻璃导航（浅色：文字档案 / 文章 / 首页 / 音乐） */
+body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header{
+  position:sticky;
+  box-shadow:0 10px 26px -18px rgba(20,35,100,.45);
+}
+body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after{
+  content:"";position:absolute;inset:0;padding:1px;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.55) 28%,rgba(255,255,255,.18) 62%,rgba(255,255,255,.06) 100%) top/100% 1px no-repeat,
+    linear-gradient(180deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.35) 45%,rgba(255,255,255,0) 100%) left/1px 100% no-repeat;
+}
+/* 降级：不支持 backdrop-filter / 系统要求减少透明度 / 强制颜色 / 打印 时，不画边缘线，并恢复原来的阴影 */
+@media (prefers-reduced-transparency:reduce){
+  body .ainema-language::before{display:none}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after{display:none}
+  /* 降级时恢复原来的阴影（小胶囊原本就是透明边框 + 内高光） */
+  body .ainema-language{box-shadow:inset 1px 1px 0 rgba(255,255,255,.38),inset 8px 8px 12px -10px rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.55)}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 10px 26px -18px rgba(20,35,100,.45)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body .ainema-language::before{display:none}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after{display:none}
+  body .ainema-language{box-shadow:inset 1px 1px 0 rgba(255,255,255,.38),inset 8px 8px 12px -10px rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.55)}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 10px 26px -18px rgba(20,35,100,.45)}
+}
+@media (forced-colors:active){
+  body .ainema-language::before{display:none}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after{display:none}
+}
+@media print{
+  body .ainema-language::before{display:none!important}
+  body[data-reading-polish]>header::after{display:none!important}
+  body .ainema-language{box-shadow:inset 1px 1px 0 rgba(255,255,255,.38),inset 8px 8px 12px -10px rgba(255,255,255,.28),inset -1px -1px 0 rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.55)}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 10px 26px -18px rgba(20,35,100,.45)}
+}
+/* ===== end 边缘光 v2 ===== */
