@@ -1,0 +1,390 @@
+/* ===== 液态玻璃 v2 · ainema.studio · 只改视觉，不改任何文字 =====
+   四级阶梯（同一个模糊半径贯穿各级）：
+     底级  不支持 backdrop-filter / 减少透明度 / 强制颜色 / 打印 → 不透明实色，沿用 v1 的降级规则
+     L0    backdrop-filter: blur + saturate（Safari、Firefox、手机、触屏）
+     L1    桌面 Chromium：liquid-glass.js 生成 SVG 位移图，backdrop-filter:url(#lg-n) 做真实边缘折射 + 轻微色散；
+           JS 只在确认能渲染时才写入 --lg-lens（不靠 @supports，因为 Firefox 认 url() 却什么也不画）
+   每个面：迎光边（左上）1px 渐隐高光环 + 内侧厚度阴影 + 跟随指针的柔光 + 按压回弹（JS）+ 卡片悬停轻抬起。 */
+
+@property --lg-glow{syntax:"<number>";inherits:true;initial-value:0}
+
+:root{
+  --lg-spring:cubic-bezier(.3,1.6,.5,1);
+  --lg-soft:cubic-bezier(.2,.8,.2,1);
+}
+
+/* ---------- 1. 背景：给玻璃一些值得折射的东西（细网格 + 柔和色场，保持编辑感） ---------- */
+body[data-reading-polish="archive"]::before,body[data-reading-polish="home"]::before{
+  background:
+    linear-gradient(rgba(21,61,229,.075) 1px,transparent 1px) 0 0/100% 56px,
+    linear-gradient(90deg,rgba(21,61,229,.075) 1px,transparent 1px) 0 0/56px 100%,
+    radial-gradient(40vw 34vw at 6% 10%,rgba(21,61,229,.12),transparent 70%),
+    radial-gradient(34vw 30vw at 96% 6%,rgba(230,240,121,.7),transparent 70%),
+    radial-gradient(40vw 34vw at 90% 96%,rgba(239,139,177,.18),transparent 70%),
+    radial-gradient(36vw 30vw at 4% 98%,rgba(167,245,212,.34),transparent 70%);
+}
+body[data-reading-polish="music"]::before{
+  background:
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/100% 56px,
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/56px 100%,
+    radial-gradient(36vw 32vw at 98% 4%,rgba(230,240,121,.14),transparent 70%),
+    radial-gradient(40vw 34vw at 2% 96%,rgba(124,160,255,.20),transparent 70%),
+    radial-gradient(30vw 26vw at 70% 60%,rgba(239,139,177,.08),transparent 70%);
+}
+html:has(link[href^="/physical-ai/assets/style.css"]) body::before{
+  background:
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px) 0 0/100% 70px,
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px) 0 0/70px 100%,
+    radial-gradient(36vw 32vw at 100% 0%,rgba(82,119,255,.26),transparent 70%),
+    radial-gradient(36vw 30vw at 0% 100%,rgba(167,245,212,.14),transparent 70%),
+    radial-gradient(28vw 24vw at 40% 55%,rgba(82,119,255,.07),transparent 70%);
+}
+html:has(link[href^="/education/assets/style.css"]) body::before{
+  background:
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px) 0 0/100% 64px,
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px) 0 0/64px 100%,
+    radial-gradient(36vw 32vw at 100% 0%,rgba(177,235,213,.18),transparent 70%),
+    radial-gradient(36vw 30vw at 0% 100%,rgba(82,119,255,.18),transparent 70%),
+    radial-gradient(26vw 22vw at 60% 45%,rgba(233,217,185,.07),transparent 70%);
+}
+/* 首页：纸色层改透明，让固定背景透出；蓝色主视觉与黄色“关于”区加细线与色晕 */
+body[data-reading-polish="home"] .journal{background:transparent}
+body[data-reading-polish="home"] .journal-hero{
+  background:
+    linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/100% 48px,
+    linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0/48px 100%,
+    radial-gradient(46% 120% at 88% 0%,rgba(98,58,214,.55),transparent 70%),
+    radial-gradient(40% 110% at 0% 100%,rgba(6,22,150,.6),transparent 70%),
+    #193ce6;
+}
+body[data-reading-polish="home"] .about{
+  background:
+    linear-gradient(rgba(21,23,23,.06) 1px,transparent 1px) 0 0/100% 48px,
+    linear-gradient(90deg,rgba(21,23,23,.06) 1px,transparent 1px) 0 0/48px 100%,
+    radial-gradient(40% 60% at 92% 8%,rgba(255,255,255,.7),transparent 70%),
+    radial-gradient(36% 60% at 4% 96%,rgba(21,61,229,.16),transparent 70%),
+    radial-gradient(30% 50% at 50% 50%,rgba(255,255,255,.28),transparent 70%),
+    #e6f079;
+}
+body[data-reading-polish="home"] .music{
+  background:
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px) 0 0/100% 48px,
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px) 0 0/48px 100%,
+    radial-gradient(40% 80% at 100% 0%,rgba(230,240,121,.12),transparent 70%),
+    radial-gradient(40% 80% at 0% 100%,rgba(124,160,255,.16),transparent 70%),
+    #181b1b;
+}
+
+/* ---------- 2. 材质 ---------- */
+/* 2a 浅色玻璃：卡片 */
+body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a:nth-child(2)),
+body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a){
+  --lg-tint:rgba(255,255,255,.30); --lg-tint-h:rgba(255,255,255,.42); --lg-solid:#fbfaf6;
+  --lg-frost:10px; --lg-bevel:26; --lg-depth:56; --lg-kind:card;
+  --lg-lit:rgba(255,255,255,1); --lg-lit2:rgba(255,255,255,.55); --lg-back:rgba(255,255,255,.55);
+  --lg-sheen:.8;
+  --lg-shade:inset 12px 14px 26px -20px rgba(255,255,255,.95),inset -14px -16px 28px -22px rgba(28,44,120,.30),0 1px 1px rgba(20,30,70,.05),0 18px 36px -24px rgba(20,35,100,.45);
+  --lg-shade-h:inset 12px 14px 26px -20px rgba(255,255,255,1),inset -14px -16px 28px -22px rgba(28,44,120,.30),0 2px 3px rgba(20,30,70,.06),0 28px 48px -26px rgba(21,61,229,.5);
+}
+/* 2b 深色玻璃：卡片 */
+body[data-reading-polish="home"] .series a:first-child,
+body[data-reading-polish="music"] :is(.catalog-track,.lyric-note),
+html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a),
+html:has(link[href^="/education/assets/style.css"]) :is(.card,.note,.related a){
+  --lg-tint:rgba(255,255,255,.07); --lg-tint-h:rgba(255,255,255,.11); --lg-solid:#1c2430;
+  --lg-frost:12px; --lg-bevel:22; --lg-depth:44; --lg-kind:card;
+  --lg-lit:rgba(255,255,255,.72); --lg-lit2:rgba(255,255,255,.26); --lg-back:rgba(255,255,255,.16);
+  --lg-sheen:.16;
+  --lg-shade:inset 12px 14px 26px -20px rgba(255,255,255,.22),inset -14px -16px 28px -20px rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.3),0 22px 40px -26px rgba(0,0,0,.85);
+  --lg-shade-h:inset 12px 14px 26px -20px rgba(255,255,255,.3),inset -14px -16px 28px -20px rgba(0,0,0,.5),0 2px 3px rgba(0,0,0,.3),0 32px 54px -28px rgba(0,0,0,.95);
+}
+body[data-reading-polish="home"] .series a:first-child{--lg-tint:rgba(24,40,34,.80);--lg-tint-h:rgba(24,40,34,.72);--lg-solid:#182822}
+body[data-reading-polish="music"] :is(.catalog-track,.lyric-note){--lg-solid:#222a27}
+html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a){--lg-solid:#141d2b}
+html:has(link[href^="/education/assets/style.css"]) :is(.card,.note,.related a){--lg-solid:#16212c}
+/* 2c 浅色玻璃：按钮 / 输入框 */
+body[data-reading-polish="archive"] :is(.article-access-tools button,.tools :is(input,select)),
+body[data-reading-polish="home"] .writing .filters button[aria-pressed=false]{
+  --lg-tint:rgba(255,255,255,.34); --lg-tint-h:rgba(255,255,255,.5); --lg-solid:#fbfaf6;
+  --lg-frost:6px; --lg-bevel:14; --lg-depth:24; --lg-kind:btn;
+  --lg-lit:rgba(255,255,255,1); --lg-lit2:rgba(255,255,255,.6); --lg-back:rgba(255,255,255,.6);
+  --lg-sheen:.9;
+  --lg-shade:inset 6px 8px 14px -10px rgba(255,255,255,1),inset -8px -10px 16px -12px rgba(28,44,120,.32),0 1px 1px rgba(20,30,70,.06),0 10px 22px -14px rgba(20,35,100,.45);
+  --lg-shade-h:inset 6px 8px 14px -10px rgba(255,255,255,1),inset -8px -10px 16px -12px rgba(28,44,120,.32),0 2px 2px rgba(20,30,70,.06),0 14px 26px -14px rgba(21,61,229,.5);
+}
+body[data-reading-polish="archive"] .tools :is(input,select),
+html:has(link[href^="/physical-ai/assets/style.css"]) .search{--lg-kind:field}
+/* 2d 深色玻璃：按钮 / 输入框（含首页蓝色主视觉上的次按钮） */
+body[data-reading-polish="home"] .journal-hero a.secondary,
+body[data-reading-polish="home"] .music-platforms .button,
+body[data-reading-polish="music"] .song-listen,
+html:has(link[href^="/physical-ai/assets/style.css"]) :is(.filterbar button[aria-pressed=false],.motion-toggle,.search,.tools button,.tools a),
+html:has(link[href^="/education/assets/style.css"]) .tools button{
+  --lg-tint:rgba(255,255,255,.08); --lg-tint-h:rgba(255,255,255,.14); --lg-solid:#1a2535;
+  --lg-frost:6px; --lg-bevel:14; --lg-depth:24; --lg-kind:btn;
+  --lg-lit:rgba(255,255,255,.8); --lg-lit2:rgba(255,255,255,.3); --lg-back:rgba(255,255,255,.2);
+  --lg-sheen:.22;
+  --lg-shade:inset 6px 8px 14px -10px rgba(255,255,255,.3),inset -8px -10px 16px -12px rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.25),0 10px 22px -14px rgba(0,0,0,.7);
+  --lg-shade-h:inset 6px 8px 14px -10px rgba(255,255,255,.4),inset -8px -10px 16px -12px rgba(0,0,0,.5),0 2px 2px rgba(0,0,0,.25),0 14px 26px -14px rgba(0,0,0,.8);
+}
+body[data-reading-polish="home"] .journal-hero a.secondary{--lg-tint:rgba(255,255,255,.12);--lg-tint-h:rgba(255,255,255,.15);--lg-sheen:.1;--lg-solid:#2f4fe8;--lg-lit:#fff;--lg-lit2:rgba(255,255,255,.45);--lg-shade:inset 6px 8px 14px -10px rgba(255,255,255,.45),inset -8px -10px 16px -12px rgba(0,10,80,.45),0 10px 22px -14px rgba(0,10,80,.7)}
+/* 2e 有色玻璃：主按钮（青柠 / 薄荷 / 墨色），颜色保持原样，只是变成半透明的有色玻璃 */
+body[data-reading-polish="home"] .journal-hero a.primary,
+body[data-reading-polish="music"] a.button,
+html:has(link[href^="/physical-ai/assets/style.css"]) :is(.hero-actions .button,.filterbar button[aria-pressed=true]),
+body[data-reading-polish="home"] .writing .filters button[aria-pressed=true]{
+  --lg-tint:rgba(232,247,124,.96); --lg-tint-h:rgba(242,251,160,.97); --lg-solid:#e5f578;
+  --lg-frost:6px; --lg-bevel:14; --lg-depth:22; --lg-kind:btn;
+  --lg-lit:rgba(255,255,255,1); --lg-lit2:rgba(255,255,255,.6); --lg-back:rgba(255,255,255,.4);
+  --lg-sheen:.6;
+  --lg-shade:inset 6px 8px 14px -10px rgba(255,255,255,.95),inset -8px -10px 16px -12px rgba(70,80,10,.45),0 1px 1px rgba(0,0,0,.15),0 12px 24px -14px rgba(0,0,0,.45);
+  --lg-shade-h:inset 6px 8px 14px -10px rgba(255,255,255,1),inset -8px -10px 16px -12px rgba(70,80,10,.45),0 2px 2px rgba(0,0,0,.15),0 16px 28px -14px rgba(0,0,0,.5);
+}
+html:has(link[href^="/physical-ai/assets/style.css"]) :is(.hero-actions .button,.filterbar button[aria-pressed=true]){
+  --lg-tint:rgba(167,245,212,.86); --lg-tint-h:rgba(200,250,228,.92); --lg-solid:#a7f5d4;
+  --lg-shade:inset 6px 8px 14px -10px rgba(255,255,255,.95),inset -8px -10px 16px -12px rgba(20,90,70,.5),0 1px 1px rgba(0,0,0,.2),0 12px 26px -14px rgba(167,245,212,.45);
+  --lg-shade-h:inset 6px 8px 14px -10px rgba(255,255,255,1),inset -8px -10px 16px -12px rgba(20,90,70,.5),0 2px 2px rgba(0,0,0,.2),0 16px 30px -14px rgba(167,245,212,.6);
+}
+body[data-reading-polish="home"] .writing .filters button[aria-pressed=true]{
+  --lg-tint:rgba(21,23,23,.86); --lg-tint-h:rgba(21,23,23,.8); --lg-solid:#151717; --lg-lit:rgba(255,255,255,.7); --lg-lit2:rgba(255,255,255,.25); --lg-back:rgba(255,255,255,.14); --lg-sheen:.18;
+  --lg-shade:inset 6px 8px 14px -10px rgba(255,255,255,.35),inset -8px -10px 16px -12px rgba(0,0,0,.6),0 10px 22px -14px rgba(0,0,0,.5);
+  --lg-shade-h:var(--lg-shade);
+}
+/* 课堂之后目录卡：卡片本身不再是玻璃，改由文字区做一块玻璃板，上缘压在配图上 48px（文字位置不变），
+   折射与磨砂直接作用在配图上——“橱窗”效果最明显，也避免玻璃叠玻璃 */
+html:has(link[href^="/education/assets/style.css"]) .card:has(>.card-content){--lg-tint:transparent;--lg-tint-h:transparent;--lg-depth:0;--lg-sheen:0}
+html:has(link[href^="/education/assets/style.css"]) .card>.card-content{
+  --lg-tint:rgba(16,26,36,.5); --lg-tint-h:rgba(20,32,44,.54); --lg-solid:#16212c;
+  --lg-frost:12px; --lg-bevel:20; --lg-depth:46; --lg-kind:plate;
+  --lg-lit:rgba(255,255,255,.8); --lg-lit2:rgba(255,255,255,.3); --lg-back:rgba(255,255,255,0); --lg-sheen:.14;
+  --lg-shade:inset 0 14px 22px -18px rgba(255,255,255,.28),0 -10px 24px -16px rgba(0,0,0,.6);
+  position:relative;z-index:1;border-radius:26px 26px 0 0;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  @media not print{html:has(link[href^="/education/assets/style.css"]) .card>.card-content{margin-top:-48px;padding-top:72px}}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+  html:has(link[href^="/education/assets/style.css"]) .card>.card-content{margin-top:0!important;padding-top:24px!important}
+}
+@supports (corner-shape:squircle){html:has(link[href^="/education/assets/style.css"]) .card>.card-content{corner-shape:squircle}}
+/* 2f 导航条与语言小胶囊 */
+body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header{
+  --lg-tint:rgba(247,251,253,.86); --lg-solid:#f7fbfd; --lg-frost:10px; --lg-bevel:12; --lg-depth:26; --lg-kind:bar;
+  --lg-lit:rgba(255,255,255,1); --lg-lit2:rgba(255,255,255,.6); --lg-back:rgba(255,255,255,.4); --lg-sheen:.5;
+  --lg-shade:0 10px 26px -18px rgba(20,35,100,.45);
+}
+html:has(link[href^="/physical-ai/assets/style.css"]) .site-header,
+html:has(link[href^="/education/assets/style.css"]) .nav{
+  --lg-tint:rgba(14,21,34,.84); --lg-solid:#0f1724; --lg-frost:10px; --lg-bevel:14; --lg-depth:30; --lg-kind:bar;
+  --lg-lit:rgba(255,255,255,.75); --lg-lit2:rgba(255,255,255,.3); --lg-back:rgba(255,255,255,.16); --lg-sheen:.14;
+  --lg-shade:var(--g-lift);
+}
+body .ainema-language{
+  --lg-tint:rgba(11,17,29,.74); --lg-solid:#0b111d; --lg-frost:10px; --lg-bevel:14; --lg-depth:24; --lg-kind:pill;
+  --lg-lit:rgba(255,255,255,.85); --lg-lit2:rgba(255,255,255,.34); --lg-back:rgba(255,255,255,.18); --lg-sheen:.05;
+  --lg-shade:0 10px 24px -12px rgba(0,0,0,.55);
+}
+
+/* 2g 共用：材质本体（只有底级降级规则之外才生效） */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button,.site-header),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav),
+    body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header,
+    body .ainema-language
+  ){
+    --lg-glow:0;
+    background:
+      radial-gradient(var(--lg-sr,240px) circle at var(--lg-x,22%) var(--lg-y,-30%),rgb(255 255 255/calc(var(--lg-glow)*var(--lg-sheen))),rgb(255 255 255/0) 72%),
+      var(--lg-tint,rgba(255,255,255,.3))!important;
+    -webkit-backdrop-filter:blur(10px) saturate(1.8);
+    -webkit-backdrop-filter:blur(var(--lg-frost,10px)) saturate(1.8);
+    backdrop-filter:var(--lg-lens,blur(var(--lg-frost,10px))) saturate(1.8);
+    box-shadow:var(--lg-shade,var(--g-lift,none));
+    border-color:transparent;
+    --lg-rim-img:
+      radial-gradient(var(--lg-rl,160px) circle at var(--lg-x,22%) var(--lg-y,-30%),rgb(255 255 255/calc(var(--lg-glow)*.95)),rgb(255 255 255/0) 70%),
+      linear-gradient(90deg,var(--lg-lit) 0%,var(--lg-lit2) 34%,rgb(255 255 255/0) 78%) 0 0/100% 28px no-repeat,
+      linear-gradient(180deg,var(--lg-lit) 0%,var(--lg-lit2) 38%,rgb(255 255 255/0) 82%) 0 0/28px 100% no-repeat,
+      linear-gradient(270deg,var(--lg-back) 0%,rgb(255 255 255/0) 50%) 100% 100%/100% 28px no-repeat,
+      linear-gradient(0deg,var(--lg-back) 0%,rgb(255 255 255/0) 50%) 100% 100%/28px 100% no-repeat;
+  }
+  html:has(link[href^="/education/assets/style.css"]) .card:has(>.card-content){-webkit-backdrop-filter:none;backdrop-filter:none}
+  /* 卡片里的按钮不再叠一层模糊（玻璃不叠玻璃），保留有色底、高光环与按压回弹 */
+  body[data-reading-polish="music"] :is(.lyric-note,.catalog-track) :is(.song-listen,a.button){-webkit-backdrop-filter:none;backdrop-filter:none}
+
+  /* 悬停：柔光淡入、卡片轻抬起（只在有指针悬停的设备上） */
+  @media (hover:hover){
+    :is(
+      body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+      body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+      body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+      html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button,.site-header),
+      html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav),
+      body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header,
+      body .ainema-language
+    ):hover{
+      --lg-glow:1;
+      background:
+        radial-gradient(var(--lg-sr,240px) circle at var(--lg-x,22%) var(--lg-y,-30%),rgb(255 255 255/calc(var(--lg-glow)*var(--lg-sheen))),rgb(255 255 255/0) 72%),
+        var(--lg-tint-h,var(--lg-tint))!important;
+      box-shadow:var(--lg-shade-h,var(--lg-shade,none));
+    }
+  }
+}
+
+/* 2h 高光环：一条 1px 的环，只亮在迎光的上边与左边，沿边缘淡出；对侧只有很淡的回光 */
+:is(
+  body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+  body[data-reading-polish="archive"] :is(.topic-index a,.prev-next a,.article-access-tools button),
+  body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+  html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.tools button,.tools a,.hero-actions .button),
+  html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button)
+){position:relative}
+:is(
+  body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+  body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button),
+  body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+  html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.tools button,.tools a,.hero-actions .button),
+  html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button)
+)::after,
+body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after,
+html:has(link[href^="/physical-ai/assets/style.css"]) .site-header::before,
+html:has(link[href^="/education/assets/style.css"]) .nav::before,
+body .ainema-language::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:var(--lg-rim-img,none);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+/* 首页卡片原本没有伪元素；文字档案 .entry 的 ::before 是蓝色悬停短线，所以高光环用 ::after */
+
+/* 2i 形状：卡片与导航用 G3 连续曲率（squircle），按钮保持完整胶囊 */
+body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a),
+body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a),
+body[data-reading-polish="music"] :is(.catalog-track,.lyric-note){border-radius:28px}
+html:has(link[href^="/physical-ai/assets/style.css"]) .essay-card,
+html:has(link[href^="/education/assets/style.css"]) .card{border-radius:30px}
+body[data-reading-polish="home"] .journal-hero :is(a.primary,a.secondary),
+body[data-reading-polish="home"] .music-platforms .button{border-radius:999px}
+body[data-reading-polish="home"] .journal-hero :is(a.primary,a.secondary){display:inline-flex;align-items:center;padding:12px 22px;min-height:46px}
+@supports (corner-shape:squircle){
+  body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a),
+  body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a),
+  body[data-reading-polish="music"] :is(.catalog-track,.lyric-note),
+  html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.site-header),
+  html:has(link[href^="/education/assets/style.css"]) :is(.card,.nav){corner-shape:squircle}
+  body[data-reading-polish="home"] .article .essay-art{corner-shape:squircle;border-radius:20px}
+}
+
+/* ---------- 3. 动效：柔光淡入、卡片轻抬（弹簧曲线）；按压回弹由 JS（WAAPI 的 scale）完成 ---------- */
+@media (prefers-reduced-motion:no-preference){
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button,.site-header),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav),
+    body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header,
+    body .ainema-language
+  ){transition:--lg-glow .45s var(--lg-soft),translate .6s var(--lg-spring),box-shadow .45s var(--lg-soft),background-color .3s ease,color .2s ease,border-color .2s ease}
+  @media (hover:hover){
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a):hover,
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a):hover,
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a):hover,
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.related a):hover{translate:0 -4px;transform:none}
+  }
+}
+
+/* ---------- 4. 降级 ---------- */
+/* 不支持 backdrop-filter：保持 v1 的不透明实色，不画高光环 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body[data-reading-polish="home"] .journal{background:#f8f7f2}
+}
+@media (prefers-reduced-transparency:reduce){
+  body[data-reading-polish="home"] .journal{background:#f8f7f2}
+  body[data-reading-polish="home"] .journal-hero{background:#193ce6}
+  body[data-reading-polish="home"] .about{background:#e6f079}
+  body[data-reading-polish="home"] .music{background:#181b1b}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button,.site-header),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav),
+    body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header,
+    body .ainema-language
+  ){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--lg-lens:initial;background:var(--lg-solid)!important}
+}
+@media (forced-colors:active),(prefers-reduced-transparency:reduce){
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.tools button,.tools a,.hero-actions .button),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button)
+  )::after{display:none!important}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after,
+  html:has(link[href^="/physical-ai/assets/style.css"]) .site-header::before,
+  html:has(link[href^="/education/assets/style.css"]) .nav::before,
+  body .ainema-language::before{display:none!important}
+}
+@media (forced-colors:active){
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button,.site-header),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav)
+  ){box-shadow:none!important}
+}
+@media print{
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.tools button,.tools a,.hero-actions .button),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button)
+  )::after{display:none!important}
+  body[data-reading-polish="home"] .journal-hero{background:#193ce6!important}
+  body[data-reading-polish="home"] .about{background:#e6f079!important}
+  body[data-reading-polish="home"] .music{background:#181b1b!important}
+  body[data-reading-polish="home"] .journal{background:#f8f7f2!important}
+}
+/* ---------- 5. 键盘焦点：玻璃面的阴影会盖住旧的 box-shadow 焦点环，这里统一补一条清晰的 outline ---------- */
+:is(
+  body[data-reading-polish="home"] :is(.article,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+  body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+  body[data-reading-polish="music"] :is(.song-listen,a.button)
+):focus-visible{outline:2px solid #153de5;outline-offset:3px}
+body[data-reading-polish="home"] :is(.journal-hero :is(a.primary,a.secondary),.music-platforms .button):focus-visible,
+body[data-reading-polish="music"] :is(.song-listen,a.button):focus-visible{outline-color:#fff}
+html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button):focus-visible,
+html:has(link[href^="/education/assets/style.css"]) :is(.card,.related a,.tools button):focus-visible{outline:2px solid #a7f5d4;outline-offset:3px}
+/* 输入框没有伪元素可画高光环：保留一条很淡的边，聚焦时变成蓝色 */
+body[data-reading-polish="archive"] .tools :is(input,select){border:1px solid rgba(21,23,23,.16)}
+body[data-reading-polish="archive"] .tools :is(input,select):focus{border-color:#153de5}
+
+/* ---------- 6. 打印：一律不透明、无模糊、无高光环 ---------- */
+@media print{
+  :is(
+    body[data-reading-polish="home"] :is(.article,.topic,.bangkok-feature,.series a,.journal-hero :is(a.primary,a.secondary),.music-platforms .button,.writing .filters button),
+    body[data-reading-polish="archive"] :is(.entry,.topic-index a,.prev-next a,.article-access-tools button,.tools :is(input,select)),
+    body[data-reading-polish="music"] :is(.catalog-track,.lyric-note,.song-listen,a.button),
+    html:has(link[href^="/physical-ai/assets/style.css"]) :is(.essay-card,.article-bottom a,.filterbar button,.motion-toggle,.search,.tools button,.tools a,.hero-actions .button,.site-header),
+    html:has(link[href^="/education/assets/style.css"]) :is(.card,.card>.card-content,.note,.related a,.tools button,.nav),
+    body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header,
+    body .ainema-language
+  ){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--lg-solid)!important;box-shadow:none!important;translate:none!important;scale:none!important}
+  body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header::after,
+  html:has(link[href^="/physical-ai/assets/style.css"]) .site-header::before,
+  html:has(link[href^="/education/assets/style.css"]) .nav::before,
+  body .ainema-language::before{display:none!important}
+}
+/* ===== end 液态玻璃 v2 (CSS) ===== */
