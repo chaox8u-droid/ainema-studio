@@ -480,10 +480,21 @@ lg-shine{display:none}
     html:has(link[href^="/physical-ai/assets/style.css"]) .site-header,
     html:has(link[href^="/education/assets/style.css"]) .nav,
     html:has(link[href^="/education/assets/style.css"]) .card>.card-content{text-shadow:0 0 10px rgba(4,8,16,.9),0 0 3px rgba(4,8,16,.8)}
+    /* 局部托底：只在标志和导航链接这一小块后面加一层羽化的底色（box-shadow 外扩，不改布局），面板其余部分保持通透 */
+    body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header :is(a,nav):not(nav a){
+      background-color:rgba(247,251,253,.66);box-shadow:0 0 12px 5px rgba(247,251,253,.66);border-radius:12px;
+    }
+    html:has(link[href^="/physical-ai/assets/style.css"]) .site-header>:is(a,nav),
+    html:has(link[href^="/education/assets/style.css"]) .nav>*{
+      background-color:rgba(10,16,28,.66);box-shadow:0 0 12px 5px rgba(10,16,28,.66);border-radius:12px;
+    }
   }
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active){
   body[data-reading-polish]>header,
   html:has(link[href^="/physical-ai/assets/style.css"]) .site-header,
   html:has(link[href^="/education/assets/style.css"]) :is(.nav,.card>.card-content){text-shadow:none!important}
+  body[data-reading-polish]>header :is(a,nav):not(nav a),
+  html:has(link[href^="/physical-ai/assets/style.css"]) .site-header>:is(a,nav),
+  html:has(link[href^="/education/assets/style.css"]) .nav>*{background-color:transparent!important;box-shadow:none!important}
 }
