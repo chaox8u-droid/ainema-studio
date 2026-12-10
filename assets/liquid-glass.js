@@ -337,7 +337,7 @@
     frames[N].scale = '1 1';
     return frames;
   }
-  var pressed = null, pressAnim = null, touchTimer = 0;
+  var pressed = null, pressAnim = null, touchTimer = 0, pendingT = null;
   /* 立即开始（不等下一次合成提交），按下的反馈不延迟 */
   function kick(a) { try { if (d.timeline && a.startTime == null) a.startTime = d.timeline.currentTime; } catch (e) {} }
   function currentScale(t) {
@@ -373,19 +373,22 @@
     if (t && t.matches('.card-content')) t = t.parentElement;
     if (!t || t.matches('input,select,body>header,.site-header,.nav,.ainema-language')) return;
     d.addEventListener('pointerup', onUp, { once: true }); d.addEventListener('pointercancel', onCancel, { once: true });
-    if (e.pointerType === 'touch') { clearTimeout(touchTimer); touchTimer = setTimeout(function () { startPress(t); }, 90); } /* 触屏：等一下，避免滚动时误触 */
+    if (e.pointerType === 'touch') { clearTimeout(touchTimer); pendingT = t; touchTimer = setTimeout(function () { pendingT = null; startPress(t); }, 90); } /* 触屏：等一下，避免滚动时误触 */
     else startPress(t);
   }
   function onCancel() {
-    clearTimeout(touchTimer); d.removeEventListener('pointerup', onUp);
+    clearTimeout(touchTimer); pendingT = null; d.removeEventListener('pointerup', onUp);
     var t = pressed; pressed = null; if (!t || !pressAnim) return;
     var from = currentScale(t); pressAnim.cancel();
     pressAnim = t.animate([{ scale: from[0] + ' ' + from[1] }, { scale: '1 1' }], { duration: 160, easing: 'ease-out' }); kick(pressAnim);
   }
   function onUp() {
     clearTimeout(touchTimer); d.removeEventListener('pointercancel', onCancel);
+    var quick = false;
+    if (pendingT && !pressed) { startPress(pendingT); quick = true; } /* 很快的轻点：也给一次完整的压扁 + 回弹 */
+    pendingT = null;
     var t = pressed; pressed = null; if (!t) return;
-    var card = isHoverKind(kindOf(t)) || kindOf(t) === '', from = currentScale(t);
+    var card = isHoverKind(kindOf(t)) || kindOf(t) === '', from = quick ? t.__lgTo : currentScale(t);
     if (pressAnim) pressAnim.cancel();
     pressAnim = t.animate(springFrames(from[0], from[1], card ? 20 : 24, card ? 0.3 : 0.2, card ? 760 : 900), { duration: card ? 760 : 900, easing: 'linear' });
     kick(pressAnim);
