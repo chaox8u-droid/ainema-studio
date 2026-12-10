@@ -208,15 +208,15 @@ body .ainema-language{
     border-color:transparent;
     /* 镜面高光：贴着顶部斜面，30% 高度内渐隐；底边焦散：光从底边出射的一抹微光；底部与两侧的内侧斜面阴影 → 厚玻璃透镜感 */
     --lg-spec:rgb(255 255 255/calc(.10 + var(--lg-sheen,.4) * .32));
-    --lg-bevel-sh:inset 0 11px 14px -11px var(--lg-spec),inset 0 -12px 16px -12px var(--lg-lo,rgba(20,30,80,.12)),inset 10px 0 14px -12px var(--lg-side),inset -10px 0 14px -12px var(--lg-lo,rgba(20,30,80,.12));
+    --lg-bevel-sh:inset 0 11px 14px -11px var(--lg-spec),inset 0 -12px 16px -12px var(--lg-lo,rgba(20,30,80,.08)),inset 10px 0 14px -12px var(--lg-side),inset -10px 0 14px -12px var(--lg-lo,rgba(20,30,80,.08));
     --lg-caus:rgb(255 255 255/calc(.05 + var(--lg-sheen,.4) * .24));
     --lg-side:rgb(255 255 255/calc(var(--lg-sheen,.4) * .2));
     --lg-rim-img:
       radial-gradient(var(--lg-rl,220px) circle at var(--lg-x,22%) var(--lg-y,-30%),rgb(255 255 255/calc(var(--lg-glow)*.32)),rgb(255 255 255/0) 70%),
       linear-gradient(180deg,var(--lg-spec) 0%,rgb(255 255 255/calc(.4 * (.10 + var(--lg-sheen,.4) * .32))) 12%,rgb(255 255 255/0) 30%),
       radial-gradient(64% 30% at 50% 102%,var(--lg-caus),rgb(255 255 255/0) 72%),
-      linear-gradient(0deg,var(--lg-lo,rgba(20,30,80,.10)) 0%,rgb(0 0 0/0) 18%),
-      linear-gradient(90deg,var(--lg-side) 0%,rgb(255 255 255/0) 8%,rgb(255 255 255/0) 92%,var(--lg-lo,rgba(20,30,80,.10)) 100%);
+      linear-gradient(0deg,var(--lg-lo,rgba(20,30,80,.07)) 0%,rgb(0 0 0/0) 18%),
+      linear-gradient(90deg,var(--lg-side) 0%,rgb(255 255 255/0) 8%,rgb(255 255 255/0) 92%,var(--lg-lo,rgba(20,30,80,.07)) 100%);
   }
   html:has(link[href^="/education/assets/style.css"]) .card:has(>.card-content){-webkit-backdrop-filter:none;backdrop-filter:none}
   /* 卡片里的按钮不再叠一层模糊（玻璃不叠玻璃），保留有色底、高光环与按压回弹 */
@@ -482,7 +482,7 @@ lg-shine{display:none}
     html:has(link[href^="/education/assets/style.css"]) .card>.card-content{text-shadow:0 0 10px rgba(4,8,16,.9),0 0 3px rgba(4,8,16,.8)}
     /* 局部托底：只在标志和导航链接这一小块后面加一层羽化的底色（box-shadow 外扩，不改布局），面板其余部分保持通透 */
     body[data-reading-polish]:is([data-reading-polish="archive"],[data-reading-polish="home"],[data-reading-polish="music"])>header :is(a,nav):not(nav a){
-      background-color:rgba(247,251,253,.66);box-shadow:0 0 12px 5px rgba(247,251,253,.66);border-radius:12px;
+      background-color:rgba(247,251,253,.72);box-shadow:0 0 12px 5px rgba(247,251,253,.72);border-radius:12px;
     }
     html:has(link[href^="/physical-ai/assets/style.css"]) .site-header>:is(a,nav),
     html:has(link[href^="/education/assets/style.css"]) .nav>*{
