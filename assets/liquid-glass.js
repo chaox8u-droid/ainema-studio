@@ -2,7 +2,7 @@
    1) 桌面 Chromium（精确指针、未要求减少动效/透明度、非强制颜色）→ 为玻璃面按尺寸生成 SVG 位移图
       （圆角矩形斜面：边缘最强、内部为零，只向内采样），backdrop-filter:url(#lg-n) 做边缘折射；
       小控件再加三通道轻微色散；内部做与 L0 相同半径的磨砂。其他环境什么也不做，CSS 的 blur 即为降级。
-   2) 大卡片同屏多、面积大：平时用 L0，只给指针下的那一张开透镜（位移图在空闲时预先生成）。
+   2) 大卡片与漂浮板：静止时也开单通道透镜（静态折射，没有色散）；指针下的那一张换成更强、带色散的透镜并“注入”回弹。
    3) 指针柔光：只在悬停期间、用 requestAnimationFrame 合并更新 --lg-x / --lg-y；离开即停，空闲零开销。
    4) 按压回弹：WAAPI 驱动独立的 scale 属性（阻尼弹簧关键帧），由合成器执行；按下点泛起一圈光纹。
    5) 液态动效（v3）：卡片入场（模糊→清晰、上浮、扫光，错峰）；玻璃里一层随滚动移动的柔和高光（CSS 滚动驱动动画，
@@ -161,23 +161,26 @@
   }
 
   /* 读取参数；返回 null 表示这个面不该开透镜 */
-  function lensParams(node, box) {
+  function lensParams(node, box, hot) {
     var w = Math.round(box ? box.inlineSize : node.offsetWidth), h = Math.round(box ? box.blockSize : node.offsetHeight);
     if (w < 8 || h < 8 || w * h > 2600000) return null;
     var cs = css(node), kind = cs.getPropertyValue('--lg-kind').trim();
-    if (!cs.getPropertyValue('--lg-frost') || !tierAllows(kind)) return null;
+    if (!cs.getPropertyValue('--lg-frost') || !tierAllows(kind, hot)) return null;
     if (cs.backdropFilter === 'none' && !node.style.getPropertyValue('--lg-lens')) return null; /* 卡片里的按钮等：不叠玻璃 */
     var depth = num(cs, '--lg-depth', 24);
     if (depth <= 0) return null;
     var radii = radiiOf(cs, w, h);
     var bevel = Math.round(Math.min(num(cs, '--lg-bevel', 16), h / 2, w / 2));
     var sq = squircleOK && (cs.getPropertyValue('corner-shape') || '').indexOf('squircle') > -1 && Math.max.apply(null, radii) < h / 2;
-    var chroma = isHoverKind(kind) || ((kind === 'btn' || kind === 'pill') && w * h <= 14000);
+    var chroma = (hot && isHoverKind(kind)) || ((kind === 'btn' || kind === 'pill') && w * h <= 14000);
+    if (hot && isHoverKind(kind)) depth = Math.round(depth * 1.2); /* 悬停：折射更强 */
     return { w: w, h: h, radii: radii, bevel: bevel, depth: depth, frost: num(cs, '--lg-frost', 8), sq: sq, chroma: chroma };
   }
-  function applyLens(node, box) {
-    var p = lensParams(node, box);
-    if (!p) { node.style.removeProperty('--lg-lens'); return; }
+  function applyLens(node, box, hot) {
+    var p = lensParams(node, box, hot);
+    if (!p) { node.style.removeProperty('--lg-lens'); node.removeAttribute('data-lg-static'); return; }
+    /* 卡片与玻璃板的静态透镜：滚动期间暂时退回同半径磨砂（CSS 用 html[data-lg-scrolling] 覆盖），停下 160ms 后恢复 */
+    if (isHoverKind(kindOf(node)) && !hot) node.setAttribute('data-lg-static', ''); else node.removeAttribute('data-lg-static');
     node.style.setProperty('--lg-lens', 'url(#' + filterFor(p) + ')');
   }
 
@@ -187,7 +190,14 @@
   var tier = 0, probes = 0, probing = false;
   try { tier = +(sessionStorage.getItem('lg-tier') || 0) || 0; } catch (e) {}
   if (tier >= 2) root.setAttribute('data-lg-lite', '');
-  function tierAllows(kind) { return tier < 2 && !(tier >= 1 && (kind === 'bar' || kind === 'field')); }
+  /* 第 1 档降级：关掉导航条、输入框和卡片的静态透镜（悬停的那一张仍保留）；第 2 档：全部退回磨砂 */
+  function tierAllows(kind, hot) { return tier < 2 && !(tier >= 1 && (kind === 'bar' || kind === 'field' || (isHoverKind(kind) && !hot))); }
+  var scrollingT = 0;
+  function onScrollFlag() {
+    if (!scrollingT) root.setAttribute('data-lg-scrolling', '');
+    clearTimeout(scrollingT);
+    scrollingT = setTimeout(function () { scrollingT = 0; root.removeAttribute('data-lg-scrolling'); }, 160);
+  }
   function onScrollProbe() {
     if (probing || !lensOn || probes >= 2 || tier >= 2) return;
     probing = true; probes++;
@@ -202,7 +212,7 @@
         tier++;
         try { sessionStorage.setItem('lg-tier', String(tier)); } catch (e) {}
         if (tier >= 2) { stopLens(); root.setAttribute('data-lg-lite', ''); }
-        else d.querySelectorAll('[style*="--lg-lens"]').forEach(function (n) { applyLens(n); });
+        else observed.forEach(function (n) { if (n.isConnected && n !== lensCur) applyLens(n); });
       }
     }
     requestAnimationFrame(tick);
@@ -217,35 +227,38 @@
     });
     clearTimeout(roTimer);
     roTimer = setTimeout(function () {
-      roPending.forEach(function (b, n) { if (n.isConnected && n.style.getPropertyValue('--lg-lens')) applyLens(n, b); });
+      roPending.forEach(function (b, n) { if (n.isConnected && n.style.getPropertyValue('--lg-lens')) applyLens(n, b, n === lensCur); });
       roPending.clear();
     }, 150);
   }
   /* 卡片：进入视口附近时，在浏览器空闲时预先生成位移图，悬停时直接命中缓存 */
   var idle = W.requestIdleCallback || function (f) { return setTimeout(f, 200); };
   function prewarm(n) {
-    idle(function () { if (!lensOn || !n.isConnected) return; var p = lensParams(lensTargetOf(n) || n); if (p) filterFor(p); });
+    idle(function () { if (!lensOn || !n.isConnected) return; var p = lensParams(lensTargetOf(n) || n, null, true); if (p) filterFor(p); });
   }
   function startLens() {
     lensOn = true; root.setAttribute('data-glass', 'lens');
     W.addEventListener('scroll', onScrollProbe, { passive: true });
+    W.addEventListener('scroll', onScrollFlag, { passive: true });
     ro = new ResizeObserver(onResize);
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         var n = en.target;
         if (!en.isIntersecting) return;
         io.unobserve(n);
-        if (isHoverKind(kindOf(n)) || num(css(n), '--lg-depth', 24) <= 0) { prewarm(n); return; }
+        if (num(css(n), '--lg-depth', 24) <= 0) return; /* 教育卡片本身不是玻璃（玻璃板单独观察） */
         applyLens(n); ro.observe(n, { box: 'border-box' });
+        if (isHoverKind(kindOf(n))) prewarm(n); /* 预先生成悬停用的强透镜 */
       });
     }, { rootMargin: '400px 0px' });
     scan();
   }
   function stopLens() {
     setHoverLens(null); lensOn = false; root.removeAttribute('data-glass');
-    W.removeEventListener('scroll', onScrollProbe);
+    W.removeEventListener('scroll', onScrollProbe); W.removeEventListener('scroll', onScrollFlag);
+    clearTimeout(scrollingT); scrollingT = 0; root.removeAttribute('data-lg-scrolling');
     if (ro) ro.disconnect(); if (io) io.disconnect(); ro = io = null;
-    observed.forEach(function (n) { n.style.removeProperty('--lg-lens'); });
+    observed.forEach(function (n) { n.style.removeProperty('--lg-lens'); n.removeAttribute('data-lg-static'); });
     observed.clear();
   }
   function prune() {
@@ -273,12 +286,12 @@
   function setHoverLens(n) {
     var t = lensOn && n ? lensTargetOf(n) : null;
     if (t === lensCur) return;
-    if (lensCur) { lensCur.style.removeProperty('--lg-lens'); if (ro) ro.unobserve(lensCur); }
-    lensCur = t;
-    if (t) { applyLens(t); if (ro) ro.observe(t, { box: 'border-box' }); pourIn(t); } /* 悬停期间尺寸变化也重算 */
+    var prev = lensCur; lensCur = t;
+    if (prev && prev.isConnected) applyLens(prev); /* 离开：回到静态透镜（ResizeObserver 一直在观察它） */
+    if (t) { applyLens(t, null, true); if (ro) ro.observe(t, { box: 'border-box' }); pourIn(t); }
   }
 
-  /* 折射“注入”：悬停开透镜时，位移强度从 0 弹到 1.22 倍再回落到 1（约 650ms，只在这一小段时间里逐帧更新） */
+  /* 折射“注入”：悬停时位移强度从静态值弹到悬停值并略微过冲、回落（约 650ms，只在这一小段时间里逐帧更新） */
   var pourRaf = 0;
   function pourIn(t) {
     if (!motionOn) return;
@@ -291,7 +304,7 @@
       var x = Math.min((now - t0) / 650, 1);
       /* 欠阻尼弹簧：1 − e^(−6x)·cos(9x) */
       var k = x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(9 * x);
-      nodes.forEach(function (n, i) { n.setAttribute('scale', (base[i] * k).toFixed(2)); });
+      nodes.forEach(function (n, i) { n.setAttribute('scale', (base[i] * (0.83 + 0.17 * k)).toFixed(2)); }); /* 从静态强度（1/1.2）弹到悬停强度 */
       if (x < 1 && lensCur === t) pourRaf = requestAnimationFrame(step);
       else nodes.forEach(function (n, i) { n.setAttribute('scale', base[i]); });
     }
