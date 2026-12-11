@@ -428,8 +428,6 @@ lg-shine{display:none}
       display:block;position:absolute;border-radius:50%;pointer-events:none;
       background:radial-gradient(closest-side,rgb(255 255 255/0) 58%,rgb(255 255 255/calc(var(--lg-band) * 2.2)) 82%,rgb(255 255 255/0) 100%);
     }
-    /* 空闲扫光：可见时才运行，几次后自停（再次进入视口会重新开始）；合成器动画，主线程零开销 */
-    html[data-lg-motion]:not([data-lg-lite]) [data-lg-on]>lg-shine>lg-sweep{animation:lg-sweep 13s var(--lg-delay,3s) 3 both}
     /* 滚动驱动高光：元素穿过视口时，高光从左上滑到右下并转动一点角度 */
     @supports (animation-timeline:view()){
       html[data-lg-motion]:not([data-lg-lite]) [data-lg-on]>lg-shine>lg-scroll{animation:lg-scrollsheen linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
@@ -438,12 +436,6 @@ lg-shine{display:none}
     html[data-lg-motion] [data-lg-light]>lg-shine{--lg-band:.05}
     body[data-reading-polish="home"] .journal-hero a.secondary>lg-shine{--lg-band:.02}
   }
-}
-@keyframes lg-sweep{
-  0%{transform:translateX(-140%) skewX(-18deg);opacity:0}
-  2%{opacity:1}
-  10%{transform:translateX(140%) skewX(-18deg);opacity:0}
-  100%{transform:translateX(140%) skewX(-18deg);opacity:0}
 }
 @keyframes lg-scrollsheen{
   from{transform:translate(-30%,-40%) rotate(-8deg)}

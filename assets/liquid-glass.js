@@ -342,7 +342,7 @@
   }
   function onOver(e) {
     if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-    setCur(e.target.closest ? e.target.closest(SEL) : null, e);
+    setCur(e.target.closest ? e.target.closest(SEL) : null, e); idleInteract();
   }
   function onOut(e) { if (!e.relatedTarget) setCur(null); } /* 指针离开窗口 */
 
@@ -392,6 +392,7 @@
     var t = e.target.closest && e.target.closest(SEL);
     if (t && t.matches('.card-content')) t = t.parentElement;
     if (!t || t.matches('input,select,body>header,.site-header,.nav,.ainema-language')) return;
+    idleInteract();
     d.addEventListener('pointerup', onUp, { once: true }); d.addEventListener('pointercancel', onCancel, { once: true });
     if (e.pointerType === 'touch') { clearTimeout(touchTimer); pendingT = t; touchTimer = setTimeout(function () { pendingT = null; startPress(t); }, 90); } /* 触屏：等一下，避免滚动时误触 */
     else startPress(t);
@@ -415,7 +416,7 @@
 
   /* ---------- 4. 液态动效（v3） ---------- */
   var SDA = !!(W.CSS && CSS.supports('animation-timeline', 'view()'));
-  var vio = null, eio = null, liveOn = false, onSet = new Set(), liveObs = new Set(), liveSeen = new WeakSet(), sweepN = 0, netT = 0, endT = 0;
+  var vio = null, eio = null, liveOn = false, onSet = new Set(), liveObs = new Set(), liveSeen = new WeakSet(), netT = 0, endT = 0;
   function r3d(n) { return num(css(n), '--lg-depth', 24) > 0; }
   function shineOK(n) {
     if (/^(INPUT|SELECT|TEXTAREA|IMG)$/.test(n.tagName)) return false;
@@ -433,8 +434,6 @@
     sh.appendChild(d.createElement('lg-scroll')); sh.appendChild(d.createElement('lg-sweep'));
     n.appendChild(sh); n.__lgShine = sh; n.setAttribute('data-lg-shine', '');
     if (light) n.setAttribute('data-lg-light', ''); /* 浅色文字：高光压到很淡 */
-    /* 空闲扫光错峰：每个元素一个固定的相位，同一屏里大约同时只有一道光在走 */
-    if (!n.style.getPropertyValue('--lg-delay')) n.style.setProperty('--lg-delay', (2.2 + (sweepN++ * 1.9) % 13).toFixed(1) + 's');
   }
   function sweepOnce(n, delay) {
     var sw = n.__lgShine && n.__lgShine.lastChild; if (!sw) return;
@@ -520,6 +519,7 @@
     netT = setTimeout(revealIfOnScreen, 1500);
     onScrollLive();
     liveScan();
+    idleStart();
   }
   function stopLive() {
     if (!liveOn) return;
@@ -527,6 +527,7 @@
     W.removeEventListener('scroll', onScrollLive); W.removeEventListener('pageshow', revealIfOnScreen);
     d.removeEventListener('focusin', onFocusIn, true); clearTimeout(netT); clearTimeout(endT);
     if (vio) vio.disconnect(); if (eio) eio.disconnect(); vio = eio = null; liveObs.clear();
+    idleStop();
     d.querySelectorAll('[data-lg-in]').forEach(function (n) { n.removeAttribute('data-lg-in'); });
     d.querySelectorAll('[data-lg-on]').forEach(function (n) { n.removeAttribute('data-lg-on'); });
     onSet.clear(); liveSeen = new WeakSet();
@@ -540,6 +541,7 @@
     else if (y < lastY - 8) { nd = 'up'; lastY = y; }
     if (nd !== dir) { dir = nd; root.setAttribute('data-lg-scroll', nd); }
     if (!SDA && !sRaf) sRaf = requestAnimationFrame(scrollSheen);
+    idleInteract();
     clearTimeout(endT); endT = setTimeout(revealIfOnScreen, 200); /* 滚动停下后的兜底检查（一次） */
   }
   function scrollSheen() {
@@ -551,6 +553,67 @@
       it[0].__lgShine.firstChild.style.transform = 'translate(' + (-30 + 60 * p).toFixed(1) + '%,' + (-40 + 80 * p).toFixed(1) + '%) rotate(' + (-8 + 16 * p).toFixed(1) + 'deg)';
     });
   }
+
+  /* 偶尔一次的随机流光（v3.1）：不再循环扫光。加载后至少约 15 秒才出现第一次，之后每 25–60 秒随机一次；
+     每次只挑视口里一个随机的玻璃面（按钮/卡片/导航），柔和地扫过一次（1–1.4 秒，缓入缓出，透明度低，角度随机 ±6°）。
+     用户正在悬停、按压或滚动时不扫；标签页隐藏时暂停计时；减少动效/减少透明度/强制配色/打印/第 2 档降级时不启用。
+     只有一个 setTimeout，空闲时没有任何逐帧工作。调试：地址栏加 ?lgsheen=fast → 间隔 2–4 秒（仅供录屏）。 */
+  var IDLE_FIRST = 15000, IDLE_MIN = 25000, IDLE_SPAN = 35000, IDLE_RETRY = 3000, IDLE_FAST = false;
+  try { IDLE_FAST = new URLSearchParams(location.search).get('lgsheen') === 'fast'; } catch (e) {}
+  if (IDLE_FAST) { IDLE_FIRST = 2000; IDLE_MIN = 2000; IDLE_SPAN = 2000; }
+  var idleT = 0, idlePaused = false, idleLeft = 0, idleAt = 0, idleAnim = null, idleEl = null, lastInteract = -1e9;
+  function idleAllowed() { return liveOn && tier < 2 && !reduceTransp.matches && !forcedColors.matches; }
+  function idleClear(ms) { idleT = setTimeout(idleFire, ms); idleAt = performance.now(); idleLeft = ms; }
+  function idleStart() {
+    if (idleT || !idleAllowed()) return;
+    d.addEventListener('visibilitychange', idleVis);
+    idleClear(IDLE_FIRST + Math.random() * (IDLE_FAST ? 1000 : 10000));
+  }
+  function idleStop() {
+    clearTimeout(idleT); idleT = 0; idlePaused = false; d.removeEventListener('visibilitychange', idleVis);
+    if (idleAnim) { try { idleAnim.cancel(); } catch (e) {} idleAnim = null; }
+  }
+  function idleVis() {
+    if (d.hidden) { if (idleT) { idleLeft = Math.max(0, idleLeft - (performance.now() - idleAt)); clearTimeout(idleT); idleT = 0; idlePaused = true; } }
+    else if (idlePaused) { idlePaused = false; if (idleAllowed()) idleClear(idleLeft); }
+  }
+  function idleBusy(n) {
+    if (scrollingT || pressed || pendingT) return true;
+    if (performance.now() - lastInteract < 1200) return true;
+    if (cur && (cur === n || cur.contains(n) || n.contains(cur))) return true;
+    if (n.matches(':hover')) return true;
+    return false;
+  }
+  function idlePick() {
+    var vw = W.innerWidth, vh = W.innerHeight, pool = [];
+    onSet.forEach(function (n) {
+      if (!n.__lgShine || !n.__lgShine.isConnected || !n.hasAttribute('data-lg-on') || n.hasAttribute('data-lg-in') || n.hasAttribute('data-lg-entering')) return;
+      var r = n.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > vh || r.left < 0 || r.right > vw || r.width < 24 || r.height < 16) return;
+      if (idleBusy(n)) return;
+      pool.push(n);
+    });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+  function idleSweep(n) {
+    var sw = n.__lgShine.querySelector('lg-sweep'), ms = 1000 + Math.random() * 400, sk = (-18 + (Math.random() * 12 - 6)).toFixed(1) + 'deg';
+    var a = sw.animate([
+      { transform: 'translateX(-140%) skewX(' + sk + ')', opacity: 0 },
+      { opacity: 0.55, offset: 0.35 },
+      { opacity: 0.55, offset: 0.65 },
+      { transform: 'translateX(360%) skewX(' + sk + ')', opacity: 0 }
+    ], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' });
+    kick(a); idleAnim = a; idleEl = n;
+    a.onfinish = a.oncancel = function () { if (idleAnim === a) { idleAnim = null; idleEl = null; } };
+  }
+  function idleFire() {
+    idleT = 0;
+    if (!idleAllowed()) return;
+    var n = d.hidden ? null : idlePick();
+    if (n) { idleSweep(n); idleClear(IDLE_MIN + Math.random() * IDLE_SPAN); }
+    else idleClear(IDLE_RETRY + Math.random() * IDLE_RETRY); /* 没有合适的目标或用户正在操作：稍后再试 */
+  }
+  function idleInteract() { lastInteract = performance.now(); if (idleAnim && idleEl && (cur === idleEl || pressed === idleEl || scrollingT)) { try { idleAnim.cancel(); } catch (e) {} } }
 
   /* ---------- 启动 ---------- */
   var motionOn = false;
