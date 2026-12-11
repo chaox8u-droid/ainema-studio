@@ -599,9 +599,9 @@
     var sw = n.__lgShine.querySelector('lg-sweep'), ms = 1000 + Math.random() * 400, sk = (-18 + (Math.random() * 12 - 6)).toFixed(1) + 'deg';
     var a = sw.animate([
       { transform: 'translateX(-140%) skewX(' + sk + ')', opacity: 0 },
-      { opacity: 0.55, offset: 0.35 },
-      { opacity: 0.55, offset: 0.65 },
-      { transform: 'translateX(360%) skewX(' + sk + ')', opacity: 0 }
+      { opacity: 0.8, offset: 0.35 },
+      { opacity: 0.8, offset: 0.65 },
+      { transform: 'translateX(240%) skewX(' + sk + ')', opacity: 0 }
     ], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' });
     kick(a); idleAnim = a; idleEl = n;
     a.onfinish = a.oncancel = function () { if (idleAnim === a) { idleAnim = null; idleEl = null; } };
